@@ -1,0 +1,187 @@
+<bf-notice [error]="error" [message]="message" /> @if(!detail){
+<form class="card" (ngSubmit)="search()">
+  <div class="inline">
+    <input
+      name="q"
+      [(ngModel)]="q"
+      aria-label="Buscar en el catálogo"
+      placeholder="¿Qué te gustaría leer? Busca por título, autor o tema"
+    /><button [disabled]="busy">
+      {{busy?'Buscando…':'Buscar en el catálogo'}}
+    </button>
+  </div>
+  <div class="actions">
+    <button type="button" class="ghost small" (click)="advanced=!advanced">
+      {{advanced?'Ocultar filtros':'Búsqueda avanzada'}}</button
+    ><span class="subtle">Busca en las obras publicadas de la biblioteca</span>
+  </div>
+  @if(advanced){
+  <div class="form-grid" style="margin-top: 22px">
+    <label
+      >Biblioteca<select name="libraryId" [(ngModel)]="libraryId">
+        <option value="">Todas</option>
+        @for(l of facets.libraries;track l.id){
+        <option [value]="l.id">{{l.name}}</option>
+        }
+      </select></label
+    ><label
+      >Material<select name="material" [(ngModel)]="material">
+        <option value="">Todos</option>
+        @for(m of facets.materials;track m.name){
+        <option [value]="m.name">{{m.name}} ({{m.total}})</option>
+        }
+      </select></label
+    ><label>Editorial<input name="publisher" [(ngModel)]="publisher" /></label
+    ><label>Autor<input name="author" [(ngModel)]="author" /></label
+    ><label>ISBN<input name="isbn" [(ngModel)]="isbn" /></label
+    ><label>Materia<input name="subject" [(ngModel)]="subject" /></label
+    ><label
+      >Idioma<select name="language" [(ngModel)]="language">
+        <option value="">Todos</option>
+        <option value="spa">Español</option>
+        <option value="eng">Inglés</option>
+        <option value="fre">Francés</option>
+        <option value="por">Portugués</option>
+      </select></label
+    ><label class="checkbox"
+      ><input name="available" type="checkbox" [(ngModel)]="available" />Sólo
+      con ejemplares disponibles</label
+    >
+  </div>
+  }
+</form>
+<div class="toolbar">
+  <h2>{{q?'Resultados de búsqueda':'Explora el acervo'}}</h2>
+  <span class="subtle">{{results.total}} obras encontradas</span>
+</div>
+<div class="book-grid">
+  @for(w of results.items;track w.id){
+  <article class="card book-card">
+    <div class="book-cover">
+      <span class="initial">{{w.title.charAt(0)}}</span
+      ><span class="class-code">{{w.classification || 'BIBLIOFRAME'}}</span>
+    </div>
+    <div class="book-body">
+      <h3>{{w.title}}</h3>
+      <p>{{w.authors || 'Autor no indicado'}}</p>
+      <div class="book-bottom">
+        <span class="pill" [class.warn]="!w.available"
+          >{{w.available>0?w.available+' disponibles':'Sin
+          disponibilidad'}}</span
+        ><button class="ghost small" (click)="open(w.id)" [disabled]="busy">
+          Ver ficha →
+        </button>
+      </div>
+    </div>
+  </article>
+  }@empty{
+  <div class="card empty" style="grid-column: 1/-1">
+    No se encontraron obras. Prueba otra búsqueda o elimina los filtros.
+  </div>
+  }
+</div>
+<bf-pagebar [data]="results" [busy]="busy" (change)="search($event)" /> }@else{
+<div class="toolbar">
+  <button class="ghost" (click)="search()">← Volver a resultados</button
+  ><button class="ghost" (click)="rdf()" [disabled]="busy">
+    Descargar BIBFRAME
+  </button><a [href]="permalink(detail.id)">Enlace permanente a la ficha</a>
+</div>
+<div class="card">
+  <span class="pill">Obra · BIBFRAME Work</span>
+  <h2 class="detail-title" style="margin-top: 20px">{{detail.title}}</h2>
+  @if(detail.subtitle){
+  <p>{{detail.subtitle}}</p>
+  }
+  <div class="chips">
+    @for(c of detail.contributions;track c.id){<span class="chip"
+      >{{c.label}} · {{c.role}}</span
+    >}
+  </div>
+  <p>{{detail.summary}}</p>
+  <dl class="metadata">
+    <dt>Idioma</dt>
+    <dd>{{detail.language}}</dd>
+    <dt>Clasificación</dt>
+    <dd>{{detail.classificationScheme}} {{detail.classification}}</dd>
+    <dt>Materias</dt>
+    <dd>
+      @for(s of detail.subjects;track s.id){<span class="chip"
+        >{{s.label}}</span
+      >
+      }
+    </dd>
+  </dl>
+</div>
+@for(i of detail.instances;track i.id){
+<div class="card">
+  <div class="toolbar">
+    <div>
+      <h2>{{i.edition || 'Edición'}} · {{i.publicationYear || 'Sin fecha'}}</h2>
+      <p>{{i.publisher}} · {{i.publicationPlace}} · {{i.extent}}</p>
+    </div>
+    <span class="pill">Instance</span>
+  </div>
+  <p>ISBN: {{i.isbn || 'No indicado'}}</p>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Ejemplar</th>
+          <th>Biblioteca</th>
+          <th>Signatura</th>
+          <th>Disponibilidad</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for(c of i.items;track c.id){
+        <tr>
+          <td><strong>{{c.barcode}}</strong></td>
+          <td>{{c.libraryName}}</td>
+          <td>{{c.shelfmark}}</td>
+          <td>
+            <span class="pill" [class.warn]="c.status!=='AVAILABLE'"
+              >{{c.status==='AVAILABLE'?'Disponible':c.status==='ON_LOAN'?'Prestado':c.status==='REPAIR'?'En
+              reparación':'No disponible'}}</span
+            >
+          </td>
+        </tr>
+        }@empty{
+        <tr>
+          <td colspan="4" class="empty">
+            Esta edición aún no tiene ejemplares.
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+}@empty{
+<div class="card empty">Todavía no hay ediciones registradas.</div>
+}} @if(detail){
+<div class="card">
+  <h2>Cómo citar</h2>
+  <label
+    >Estilo<select [(ngModel)]="citationStyle">
+      <option>APA</option>
+      <option>MLA</option>
+      <option>Chicago</option>
+      <option>Harvard</option>
+    </select></label
+  >
+  <p>{{citation()}}</p>
+  <p class="section-note">
+    Borrador a partir de los datos del catálogo. Revise autores, edición y
+    puntuación antes de incorporarlo a un trabajo.
+  </p>
+  <button class="ghost" (click)="exportCitation()">Descargar cita</button>
+  <h3>Más títulos relacionados</h3>
+  <div class="chips">
+    @for(w of related;track w.id){<button class="ghost" (click)="open(w.id)">
+      {{w.title}}</button
+    >}
+  </div>
+</div>
+}
+<bf-discovery-extras (picked)="thematic($event)" />

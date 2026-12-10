@@ -1,0 +1,171 @@
+name: biblioframe
+services:
+  postgres:
+    image: postgres:17.11-alpine
+    command: ["postgres", "-c", "timezone=${APP_TIMEZONE:-America/Mexico_City}"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: biblioframe
+      POSTGRES_USER: biblioframe
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Ejecute scripts/init-env.sh}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U biblioframe -d biblioframe"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  server:
+    build:
+      context: .
+      dockerfile: docker/servidor.Dockerfile
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 12
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/biblioframe
+      DB_USER: biblioframe
+      DB_PASSWORD: ${DB_PASSWORD:?Ejecute scripts/init-env.sh}
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Ejecute scripts/init-env.sh}
+      DEMO_DATA: ${DEMO_DATA:-false}
+      BASE_URI: ${BASE_URI:-http://localhost:8080/api/public/resources/}
+      RDF_DIRECTORY: /data/rdf
+      REPOSITORY_DIRECTORY: /data/repository
+      BACKUP_DIRECTORY: /data/backups
+      BACKUP_CRON: ${BACKUP_CRON:--}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      APP_TIMEZONE: ${APP_TIMEZONE:-America/Mexico_City}
+      TZ: ${APP_TIMEZONE:-America/Mexico_City}
+    volumes:
+      - rdf_data:/data/rdf
+      - repository_data:/data/repository
+      - backup_data:/data/backups
+    ports:
+      - "127.0.0.1:8080:8080"
+  analisis:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.entrega
+      args:
+        MODULE: analisis
+    restart: unless-stopped
+    depends_on:
+      server:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:4201:8080"
+  inventario:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.entrega
+      args:
+        MODULE: inventario
+    restart: unless-stopped
+    depends_on:
+      server:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:4202:8080"
+  prestamos:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.entrega
+      args:
+        MODULE: prestamos
+    restart: unless-stopped
+    depends_on:
+      server:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:4203:8080"
+  consultas:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.entrega
+      args:
+        MODULE: consultas
+    restart: unless-stopped
+    depends_on:
+      server:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:4204:8080"
+  administracion:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.entrega
+      args:
+        MODULE: administracion
+    restart: unless-stopped
+    depends_on:
+      server:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:4205:8080"
+  adquisiciones:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.entrega
+      args:
+        MODULE: adquisiciones
+    restart: unless-stopped
+    depends_on:
+      server:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:4206:8080"
+  servicios:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.entrega
+      args:
+        MODULE: servicios
+    restart: unless-stopped
+    depends_on:
+      server:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:4207:8080"
+  repositorio:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.entrega
+      args:
+        MODULE: repositorio
+    restart: unless-stopped
+    depends_on:
+      server:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:4208:8080"
+  opac:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.entrega
+      args:
+        MODULE: opac
+    restart: unless-stopped
+    depends_on:
+      server:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:4209:8080"
+volumes:
+  postgres_data:
+  rdf_data:
+  repository_data:
+  backup_data:

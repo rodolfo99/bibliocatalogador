@@ -1,0 +1,309 @@
+<div class="tabs">
+  <button [class.active]="tab==='dashboard'" (click)="switchTab('dashboard')">
+    Resumen del servidor</button
+  ><button [class.active]="tab==='users'" (click)="switchTab('users')">
+    Usuarios y permisos</button
+  ><button [class.active]="tab==='settings'" (click)="switchTab('settings')">
+    Bibliotecas y políticas</button
+  ><button [class.active]="tab==='audit'" (click)="switchTab('audit')">
+    Bitácora</button
+  ><button [class.active]="tab==='reports'" (click)="switchTab('reports')">
+    Reportes y respaldos
+  </button>
+</div>
+<bf-notice [error]="error" [message]="message" />
+@if(tab==='dashboard'&&dashboard){
+<div class="toolbar">
+  <h2>Actividad de la biblioteca</h2>
+  <button class="ghost small" (click)="refresh()" [disabled]="busy">
+    Actualizar
+  </button>
+</div>
+<div class="stats">
+  <div class="stat">
+    <span>OBRAS CATALOGADAS</span><strong>{{dashboard.works}}</strong
+    ><small>{{dashboard.instances}} ediciones</small>
+  </div>
+  <div class="stat">
+    <span>EJEMPLARES EN ACERVO</span><strong>{{dashboard.items}}</strong
+    ><small>En todas las bibliotecas</small>
+  </div>
+  <div class="stat">
+    <span>PRÉSTAMOS ACTIVOS</span><strong>{{dashboard.openLoans}}</strong
+    ><small>{{dashboard.overdue}} vencidos</small>
+  </div>
+  <div class="stat">
+    <span>LECTORES REGISTRADOS</span><strong>{{dashboard.patrons}}</strong
+    ><small>Gestión de circulación</small>
+  </div>
+</div>
+<div class="split">
+  <div class="card">
+    <h2>Estado del acervo</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Estado</th>
+          <th>Ejemplares</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for(s of dashboard.itemsByStatus;track s.status){
+        <tr>
+          <td>{{s.status}}</td>
+          <td><strong>{{s.total}}</strong></td>
+        </tr>
+        }
+      </tbody>
+    </table>
+    <p>Multas pendientes: {{dashboard.unpaidFines|number:'1.2-2'}}</p>
+  </div>
+  <div class="card">
+    <h2>Servidor y grafo BIBFRAME</h2>
+    <dl class="metadata">
+      <dt>Java</dt>
+      <dd>{{dashboard.javaVersion}}</dd>
+      <dt>Tiempo activo</dt>
+      <dd>{{dashboard.uptimeSeconds}} segundos</dd>
+      <dt>RDF pendiente</dt>
+      <dd>{{rdfStatus?.pending}} obras</dd>
+      <dt>Último error RDF</dt>
+      <dd>{{rdfStatus?.lastError || 'Sin errores registrados'}}</dd>
+    </dl>
+    <p class="subtle">{{dashboard.database}}</p>
+    <button class="ghost" (click)="rebuild()" [disabled]="busy">
+      Reconstruir proyección RDF
+    </button>
+  </div>
+</div>
+} @if(tab==='users'){
+<div class="toolbar">
+  <h2>Cuentas del personal</h2>
+  <button (click)="newUser()">+ Nuevo usuario</button>
+</div>
+<div class="card flush">
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Usuario</th>
+          <th>Módulos asignados</th>
+          <th>Estado</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for(u of users;track u.id){
+        <tr>
+          <td>
+            <strong>{{u.displayName}}</strong><small>{{u.username}}</small>
+          </td>
+          <td>
+            <div class="chips" style="margin: 0">
+              @for(r of u.roles;track r){<span class="chip">{{r}}</span>}
+            </div>
+          </td>
+          <td>
+            <span class="pill" [class.bad]="!u.active"
+              >{{u.active?'Activo':'Desactivado'}}</span
+            >
+          </td>
+          <td>
+            <button class="ghost small" (click)="editUser(u)">Editar</button>
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+@if(editing){
+<form class="card" (ngSubmit)="saveUser()">
+  <h2>{{user.id?'Editar cuenta':'Nueva cuenta'}}</h2>
+  <div class="form-grid">
+    <label
+      >Nombre de usuario<input
+        name="username"
+        [(ngModel)]="user.username"
+        required
+        pattern="[a-z0-9._-]{3,80}"
+        [disabled]="!!user.id"
+        autocomplete="off" /></label
+    ><label
+      >Nombre para mostrar<input
+        name="name"
+        [(ngModel)]="user.displayName"
+        required
+        maxlength="180" /></label
+    ><label
+      >{{user.id?'Nueva contraseña (dejar vacía para conservar)':'Contraseña
+      inicial'}}<input
+        type="password"
+        name="password"
+        [(ngModel)]="user.password"
+        [required]="!user.id"
+        minlength="12"
+        maxlength="72"
+        autocomplete="new-password" /></label
+    ><label class="checkbox"
+      ><input type="checkbox" name="active" [(ngModel)]="user.active" />Cuenta
+      activa</label
+    >
+  </div>
+  <h3>Módulos permitidos</h3>
+  <div class="role-grid">
+    @for(r of roles;track r.key){<label class="checkbox"
+      ><input
+        type="checkbox"
+        [checked]="user.roles.includes(r.key)"
+        (change)="toggle(r.key,$any($event.target).checked)"
+      />{{r.label}}</label
+    >}
+  </div>
+  <p class="subtle">
+    Administración tiene acceso a todos los módulos. Guardar revoca las sesiones
+    de esta cuenta.
+  </p>
+  <div class="actions">
+    <button [disabled]="busy || user.roles.length===0">Guardar cuenta</button
+    ><button type="button" class="ghost" (click)="editing=false">
+      Cancelar
+    </button>
+  </div>
+</form>
+}} @if(tab==='settings'&&policy){
+<div class="split">
+  <form class="card" (ngSubmit)="savePolicy()">
+    <h2>Política de circulación</h2>
+    <div class="form-grid">
+      <label
+        >Días por préstamo<input
+          type="number"
+          name="days"
+          [(ngModel)]="policy.loanDays"
+          min="1"
+          max="365"
+          required /></label
+      ><label
+        >Préstamos por lector<input
+          type="number"
+          name="max"
+          [(ngModel)]="policy.maxLoans"
+          min="1"
+          max="100"
+          required /></label
+      ><label
+        >Renovaciones permitidas<input
+          type="number"
+          name="renewals"
+          [(ngModel)]="policy.maxRenewals"
+          min="0"
+          max="20"
+          required /></label
+      ><label
+        >Multa por día de atraso<input
+          type="number"
+          name="fine"
+          [(ngModel)]="policy.finePerDay"
+          min="0"
+          step="0.01"
+          required
+      /></label>
+    </div>
+    <button [disabled]="busy">Guardar política</button>
+  </form>
+  <div>
+    <form class="card" (ngSubmit)="addLibrary()">
+      <h2>Nueva biblioteca</h2>
+      <label
+        >Código<input
+          name="code"
+          [(ngModel)]="libraryCode"
+          required
+          maxlength="30" /></label
+      ><label
+        >Nombre<input
+          name="name"
+          [(ngModel)]="libraryName"
+          required
+          maxlength="200" /></label
+      ><button [disabled]="busy">Agregar biblioteca</button>
+    </form>
+    <div class="card">
+      <h2>Bibliotecas registradas</h2>
+      @for(l of libraries;track l.id){
+      <p><strong>{{l.code}}</strong> · {{l.name}}</p>
+      }
+    </div>
+  </div>
+</div>
+} @if(tab==='audit'){
+<div class="card flush">
+  <div class="card-header">
+    <h2>Bitácora de operaciones</h2>
+    <span class="subtle">Registro del servidor</span>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Usuario</th>
+          <th>Operación</th>
+          <th>Recurso</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for(a of audits.items;track a.id){
+        <tr>
+          <td>{{a.occurredAt|date:'dd/MM/yyyy HH:mm:ss'}}</td>
+          <td>{{a.actor}}</td>
+          <td>{{a.action}}</td>
+          <td class="subtle">{{a.target}}</td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <bf-pagebar [data]="audits" [busy]="busy" (change)="auditPage($event)" />
+</div>
+} @if(tab==='reports'){
+<div class="split">
+  <div class="card">
+    <h2>Reportes CSV</h2>
+    <p>
+      Descarga hasta 100 000 filas por reporte para abrir en una hoja de
+      cálculo.
+    </p>
+    <label
+      >Tipo de reporte<select [(ngModel)]="report">
+        <option value="catalog">Catálogo y ediciones</option>
+        <option value="items">Inventario de ejemplares</option>
+        <option value="loans">Historial de préstamos</option>
+        <option value="services">Servicios registrados</option>
+        <option value="acquisitions">Adquisiciones</option>
+      </select></label
+    ><button (click)="csv()" [disabled]="busy">Descargar CSV</button>
+  </div>
+  <div class="card">
+    <h2>Respaldos del servidor</h2>
+    <p>
+      El proyecto incluye scripts para generar un respaldo PostgreSQL,
+      restaurarlo en una base vacía y reconstruir el grafo RDF.
+    </p>
+    <p>
+      El respaldo se ejecuta en el equipo del servidor con
+      <code>scripts/backup.sh</code>. El archivo incluye cuentas, lectores,
+      catálogo, operaciones y bitácora.
+    </p>
+    <p>
+      Consulte <strong>docs/OPERACION.md</strong> para programar respaldos y
+      realizar una restauración. El panel no ejecuta comandos del sistema.
+    </p>
+  </div>
+</div>
+}
+
+<bf-operations module="administracion" />
+
+<bf-reports />

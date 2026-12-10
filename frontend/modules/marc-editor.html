@@ -1,0 +1,189 @@
+<dialog
+  #dialog
+  aria-labelledby="marc-heading"
+  (cancel)="$event.preventDefault(); close()"
+>
+  <header>
+    <div>
+      <small>Análisis bibliográfico</small>
+      <h2 id="marc-heading">Editor MARC 21</h2>
+      <p>{{title}}</p>
+    </div>
+    <button type="button" class="ghost" (click)="close()" [disabled]="busy">
+      Cerrar
+    </button>
+  </header>
+  @if(!view){<bf-notice [error]="error" [message]="message" />} @if(view; as v)
+  {
+  <section class="bar">
+    <button class="ghost" (click)="preview=!preview">
+      {{preview?'Volver a editar':'Vista etiquetada'}}
+    </button>
+    <button class="ghost" (click)="load()" [disabled]="busy">Recargar</button>
+    <button class="ghost" (click)="download('xml')" [disabled]="busy || dirty">
+      MARCXML
+    </button>
+    <button class="ghost" (click)="download('marc')" [disabled]="busy || dirty">
+      ISO 2709
+    </button>
+  </section>
+  @if(preview) {
+  <div class="read">
+    <p><b>LDR</b> {{v.record.leader}}</p>
+    @for(f of v.record.fields;track f){
+    <p><b>{{f.tag}}</b> {{previewLine(f)}}</p>
+    }
+  </div>
+  } @else {
+  <div class="body" #fieldList [attr.inert]="busy ? '' : null">
+    <label
+      >Cabecera (LDR)<input
+        class="mono"
+        [(ngModel)]="v.record.leader"
+        maxlength="24"
+    /></label>
+    <small
+      >24 posiciones. El servidor calcula la longitud y la dirección
+      base.</small
+    >
+    @for(f of v.record.fields;track f;let i=$index) {
+    <fieldset>
+      <legend><b>{{f.tag}}</b> {{names[f.tag] || 'Campo MARC'}}</legend>
+      <div class="tools">
+        <label class="retag"
+          >Etiqueta MARC<input
+            #newTag
+            [value]="f.tag"
+            (change)="retag(f,newTag)"
+            maxlength="3"
+            inputmode="numeric"
+        /></label>
+        <button
+          class="ghost small"
+          (click)="move(v.record.fields,i,-1)"
+          [disabled]="!canMove(v.record.fields,i,-1)"
+        >
+          Subir campo
+        </button>
+        <button
+          class="ghost small"
+          (click)="move(v.record.fields,i,1)"
+          [disabled]="!canMove(v.record.fields,i,1)"
+        >
+          Bajar campo
+        </button>
+        <button
+          class="ghost small"
+          (click)="duplicate(v.record.fields,i)"
+          [disabled]="['001','003','005','008','245'].includes(f.tag)"
+        >
+          Duplicar campo
+        </button>
+        <button
+          class="ghost small"
+          (click)="remove(v.record.fields,i,'el campo '+f.tag)"
+        >
+          Quitar campo
+        </button>
+      </div>
+      @if(f.tag.startsWith('00')) {
+      <label
+        >Valor de {{f.tag}}<input
+          class="mono"
+          [(ngModel)]="f.value"
+          [attr.maxlength]="f.tag==='008'?40:f.tag==='006'?18:null"
+      /></label>
+      @if(f.tag==='006'||f.tag==='008'){<small
+        >{{(f.value||'').length}} de {{f.tag==='008'?40:18}} posiciones</small
+      >} } @else {
+      <div class="indicators">
+        <label
+          >Indicador 1<input
+            [(ngModel)]="f.ind1"
+            maxlength="1"
+            (blur)="f.ind1=f.ind1||' '"
+        /></label>
+        <label
+          >Indicador 2<input
+            [(ngModel)]="f.ind2"
+            maxlength="1"
+            (blur)="f.ind2=f.ind2||' '"
+        /></label>
+      </div>
+      @if(f.subfields; as subs){ @for(s of subs;track s;let j=$index) {
+      <div class="sub">
+        <label>Código<input [(ngModel)]="s.code" maxlength="1" /></label>
+        <label
+          >Valor de {{f.tag}} ${{s.code}}<textarea
+            rows="1"
+            [(ngModel)]="s.value"
+          ></textarea>
+        </label>
+        <div class="tools">
+          <button
+            class="ghost small"
+            aria-label="Subir subcampo"
+            (click)="move(subs,j,-1)"
+            [disabled]="j===0"
+          >
+            ↑
+          </button>
+          <button
+            class="ghost small"
+            aria-label="Bajar subcampo"
+            (click)="move(subs,j,1)"
+            [disabled]="j===subs.length-1"
+          >
+            ↓
+          </button>
+          <button
+            class="ghost small"
+            aria-label="Duplicar subcampo"
+            (click)="duplicate(subs,j)"
+          >
+            Duplicar
+          </button>
+          <button
+            class="ghost small"
+            aria-label="Quitar subcampo"
+            (click)="remove(subs,j,'el subcampo $'+s.code)"
+          >
+            Quitar
+          </button>
+        </div>
+      </div>
+      }
+      <button class="ghost small" (click)="subs.push({code:'a',value:''})">
+        + Subcampo
+      </button>
+      } }
+    </fieldset>
+    }
+  </div>
+  }
+  <footer>
+    @if(error || message){
+    <div class="notice"><bf-notice [error]="error" [message]="message" /></div>
+    }
+    <div class="add">
+      <label
+        >Etiqueta<input
+          [(ngModel)]="tag"
+          list="marc-tags"
+          maxlength="3"
+          inputmode="numeric"
+      /></label>
+      <datalist id="marc-tags">
+        @for(t of tags;track t){
+        <option [value]="t">{{names[t]}}</option>
+        }
+      </datalist>
+      <button class="ghost" (click)="add()" [disabled]="busy">+ Campo</button>
+    </div>
+    <span role="status">{{dirty?'Cambios sin guardar':'Ficha guardada'}}</span>
+    <button (click)="save()" [disabled]="busy || !dirty">Guardar MARC</button>
+  </footer>
+  } @else {
+  <p>{{busy?'Cargando ficha…':'No se pudo cargar la ficha.'}}</p>
+  @if(!busy){<button (click)="load()">Reintentar</button>} }
+</dialog>

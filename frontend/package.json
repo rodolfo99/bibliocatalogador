@@ -1,0 +1,38 @@
+{
+  "name": "biblioframe-clients",
+  "version": "2.1.0",
+  "private": true,
+  "scripts": {
+    "start:analisis": "ng serve analisis",
+    "start:inventario": "ng serve inventario",
+    "start:prestamos": "ng serve prestamos",
+    "start:consultas": "ng serve consultas",
+    "start:administracion": "ng serve administracion",
+    "start:adquisiciones": "ng serve adquisiciones",
+    "start:servicios": "ng serve servicios",
+    "build": "node scripts/build-all.mjs",
+    "build:module": "ng build",
+    "start:repositorio": "ng serve repositorio",
+    "start:opac": "ng serve opac"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "@angular/common": "21.2.23",
+    "@angular/compiler": "21.2.23",
+    "@angular/core": "21.2.23",
+    "@angular/forms": "21.2.23",
+    "@angular/platform-browser": "21.2.23",
+    "@angular/router": "21.2.23",
+    "rxjs": "7.8.2",
+    "tslib": "2.8.1",
+    "zone.js": "0.16.0"
+  },
+  "devDependencies": {
+    "@angular/build": "21.2.24",
+    "@angular/cli": "21.2.24",
+    "@angular/compiler-cli": "21.2.23",
+    "typescript": "5.9.3"
+  }
+}

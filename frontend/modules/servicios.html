@@ -1,0 +1,119 @@
+<bf-notice [error]="error" [message]="message" />
+<div class="split">
+  <form class="card" (ngSubmit)="save()">
+    <h2>Registrar atención</h2>
+    <label
+      >Biblioteca<select name="library" [(ngModel)]="form.libraryId" required>
+        @for(l of libraries;track l.id){
+        <option [value]="l.id">{{l.name}}</option>
+        }
+      </select></label
+    >
+    <div class="form-grid">
+      <label
+        >Servicio<select name="kind" [(ngModel)]="form.kind">
+          <option value="VISIT">Visitas</option>
+          <option value="REFERENCE">Referencia</option>
+          <option value="COMPUTER">Uso de equipos</option>
+          <option value="ROOM">Uso de salas</option>
+        </select></label
+      ><label
+        >Cantidad<input
+          name="quantity"
+          type="number"
+          [(ngModel)]="form.quantity"
+          required
+          min="1"
+          max="10000" /></label
+      ><label
+        >Fecha<input
+          name="date"
+          type="date"
+          [(ngModel)]="form.serviceOn"
+          required /></label
+      ><label class="wide"
+        >Observaciones<textarea
+          name="notes"
+          [(ngModel)]="form.notes"
+          maxlength="1000"
+        ></textarea>
+      </label>
+    </div>
+    <button [disabled]="busy">Guardar servicio</button>
+  </form>
+  <div class="card">
+    <h2>Resumen por periodo</h2>
+    <form (ngSubmit)="report()">
+      <div class="form-grid">
+        <label
+          >Desde<input
+            type="date"
+            name="from"
+            [(ngModel)]="from"
+            required /></label
+        ><label
+          >Hasta<input type="date" name="to" [(ngModel)]="to" required
+        /></label>
+      </div>
+      <button class="ghost small" [disabled]="busy">Actualizar resumen</button>
+    </form>
+    <table style="margin-top: 20px">
+      <thead>
+        <tr>
+          <th>Biblioteca / servicio</th>
+          <th>Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for(s of summary;track $index){
+        <tr>
+          <td>{{s.libraryName}}<small>{{label(s.kind)}}</small></td>
+          <td><strong>{{s.total}}</strong></td>
+        </tr>
+        }@empty{
+        <tr>
+          <td colspan="2" class="empty">No hay servicios en este periodo.</td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+<div class="card flush">
+  <div class="card-header"><h2>Servicios registrados</h2></div>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Biblioteca</th>
+          <th>Servicio</th>
+          <th>Cantidad</th>
+          <th>Personal</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for(s of entries.items;track s.id){
+        <tr>
+          <td>{{s.serviceOn}}</td>
+          <td>{{s.libraryName}}</td>
+          <td>{{label(s.kind)}}<small>{{s.notes}}</small></td>
+          <td>{{s.quantity}}</td>
+          <td>{{s.staffUsername}}</td>
+        </tr>
+        }@empty{
+        <tr>
+          <td colspan="5" class="empty">
+            Todavía no se han registrado servicios.
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <bf-pagebar [data]="entries" [busy]="busy" (change)="load($event)" />
+</div>
+
+<bf-operations module="servicios" />
+
+<bf-reports />

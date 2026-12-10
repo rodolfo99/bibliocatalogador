@@ -1,0 +1,513 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": {
+    "analytics": false
+  },
+  "projects": {
+    "analisis": {
+      "projectType": "application",
+      "root": "apps/analisis",
+      "sourceRoot": "apps/analisis/src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "apps/analisis/src/main.ts",
+            "tsConfig": "apps/analisis/tsconfig.app.json",
+            "index": "apps/analisis/src/index.html",
+            "styles": [
+              "shared/styles.css"
+            ],
+            "outputPath": "dist/analisis",
+            "polyfills": [
+              "zone.js"
+            ]
+          },
+          "configurations": {
+            "production": {
+              "optimization": true,
+              "outputHashing": "all",
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "1MB",
+                  "maximumError": "2MB"
+                }
+              ]
+            },
+            "development": {
+              "optimization": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "proxyConfig": "proxy.conf.json",
+            "port": 4201
+          },
+          "configurations": {
+            "development": {
+              "buildTarget": "analisis:build:development"
+            },
+            "production": {
+              "buildTarget": "analisis:build:production"
+            }
+          },
+          "defaultConfiguration": "development"
+        }
+      }
+    },
+    "inventario": {
+      "projectType": "application",
+      "root": "apps/inventario",
+      "sourceRoot": "apps/inventario/src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "apps/inventario/src/main.ts",
+            "tsConfig": "apps/inventario/tsconfig.app.json",
+            "index": "apps/inventario/src/index.html",
+            "styles": [
+              "shared/styles.css"
+            ],
+            "outputPath": "dist/inventario",
+            "polyfills": [
+              "zone.js"
+            ]
+          },
+          "configurations": {
+            "production": {
+              "optimization": true,
+              "outputHashing": "all",
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "1MB",
+                  "maximumError": "2MB"
+                }
+              ]
+            },
+            "development": {
+              "optimization": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "proxyConfig": "proxy.conf.json",
+            "port": 4202
+          },
+          "configurations": {
+            "development": {
+              "buildTarget": "inventario:build:development"
+            },
+            "production": {
+              "buildTarget": "inventario:build:production"
+            }
+          },
+          "defaultConfiguration": "development"
+        }
+      }
+    },
+    "prestamos": {
+      "projectType": "application",
+      "root": "apps/prestamos",
+      "sourceRoot": "apps/prestamos/src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "apps/prestamos/src/main.ts",
+            "tsConfig": "apps/prestamos/tsconfig.app.json",
+            "index": "apps/prestamos/src/index.html",
+            "styles": [
+              "shared/styles.css"
+            ],
+            "outputPath": "dist/prestamos",
+            "polyfills": [
+              "zone.js"
+            ]
+          },
+          "configurations": {
+            "production": {
+              "optimization": true,
+              "outputHashing": "all",
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "1MB",
+                  "maximumError": "2MB"
+                }
+              ]
+            },
+            "development": {
+              "optimization": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "proxyConfig": "proxy.conf.json",
+            "port": 4203
+          },
+          "configurations": {
+            "development": {
+              "buildTarget": "prestamos:build:development"
+            },
+            "production": {
+              "buildTarget": "prestamos:build:production"
+            }
+          },
+          "defaultConfiguration": "development"
+        }
+      }
+    },
+    "consultas": {
+      "projectType": "application",
+      "root": "apps/consultas",
+      "sourceRoot": "apps/consultas/src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "apps/consultas/src/main.ts",
+            "tsConfig": "apps/consultas/tsconfig.app.json",
+            "index": "apps/consultas/src/index.html",
+            "styles": [
+              "shared/styles.css"
+            ],
+            "outputPath": "dist/consultas",
+            "polyfills": [
+              "zone.js"
+            ]
+          },
+          "configurations": {
+            "production": {
+              "optimization": true,
+              "outputHashing": "all",
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "1MB",
+                  "maximumError": "2MB"
+                }
+              ]
+            },
+            "development": {
+              "optimization": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "proxyConfig": "proxy.conf.json",
+            "port": 4204
+          },
+          "configurations": {
+            "development": {
+              "buildTarget": "consultas:build:development"
+            },
+            "production": {
+              "buildTarget": "consultas:build:production"
+            }
+          },
+          "defaultConfiguration": "development"
+        }
+      }
+    },
+    "administracion": {
+      "projectType": "application",
+      "root": "apps/administracion",
+      "sourceRoot": "apps/administracion/src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "apps/administracion/src/main.ts",
+            "tsConfig": "apps/administracion/tsconfig.app.json",
+            "index": "apps/administracion/src/index.html",
+            "styles": [
+              "shared/styles.css"
+            ],
+            "outputPath": "dist/administracion",
+            "polyfills": [
+              "zone.js"
+            ]
+          },
+          "configurations": {
+            "production": {
+              "optimization": true,
+              "outputHashing": "all",
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "1MB",
+                  "maximumError": "2MB"
+                }
+              ]
+            },
+            "development": {
+              "optimization": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "proxyConfig": "proxy.conf.json",
+            "port": 4205
+          },
+          "configurations": {
+            "development": {
+              "buildTarget": "administracion:build:development"
+            },
+            "production": {
+              "buildTarget": "administracion:build:production"
+            }
+          },
+          "defaultConfiguration": "development"
+        }
+      }
+    },
+    "adquisiciones": {
+      "projectType": "application",
+      "root": "apps/adquisiciones",
+      "sourceRoot": "apps/adquisiciones/src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "apps/adquisiciones/src/main.ts",
+            "tsConfig": "apps/adquisiciones/tsconfig.app.json",
+            "index": "apps/adquisiciones/src/index.html",
+            "styles": [
+              "shared/styles.css"
+            ],
+            "outputPath": "dist/adquisiciones",
+            "polyfills": [
+              "zone.js"
+            ]
+          },
+          "configurations": {
+            "production": {
+              "optimization": true,
+              "outputHashing": "all",
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "1MB",
+                  "maximumError": "2MB"
+                }
+              ]
+            },
+            "development": {
+              "optimization": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "proxyConfig": "proxy.conf.json",
+            "port": 4206
+          },
+          "configurations": {
+            "development": {
+              "buildTarget": "adquisiciones:build:development"
+            },
+            "production": {
+              "buildTarget": "adquisiciones:build:production"
+            }
+          },
+          "defaultConfiguration": "development"
+        }
+      }
+    },
+    "servicios": {
+      "projectType": "application",
+      "root": "apps/servicios",
+      "sourceRoot": "apps/servicios/src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "apps/servicios/src/main.ts",
+            "tsConfig": "apps/servicios/tsconfig.app.json",
+            "index": "apps/servicios/src/index.html",
+            "styles": [
+              "shared/styles.css"
+            ],
+            "outputPath": "dist/servicios",
+            "polyfills": [
+              "zone.js"
+            ]
+          },
+          "configurations": {
+            "production": {
+              "optimization": true,
+              "outputHashing": "all",
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "1MB",
+                  "maximumError": "2MB"
+                }
+              ]
+            },
+            "development": {
+              "optimization": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "proxyConfig": "proxy.conf.json",
+            "port": 4207
+          },
+          "configurations": {
+            "development": {
+              "buildTarget": "servicios:build:development"
+            },
+            "production": {
+              "buildTarget": "servicios:build:production"
+            }
+          },
+          "defaultConfiguration": "development"
+        }
+      }
+    },
+    "repositorio": {
+      "projectType": "application",
+      "root": "apps/repositorio",
+      "sourceRoot": "apps/repositorio/src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "apps/repositorio/src/main.ts",
+            "tsConfig": "apps/repositorio/tsconfig.app.json",
+            "index": "apps/repositorio/src/index.html",
+            "styles": [
+              "shared/styles.css"
+            ],
+            "outputPath": "dist/repositorio",
+            "polyfills": [
+              "zone.js"
+            ]
+          },
+          "configurations": {
+            "production": {
+              "optimization": true,
+              "outputHashing": "all",
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "1MB",
+                  "maximumError": "2MB"
+                }
+              ]
+            },
+            "development": {
+              "optimization": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "proxyConfig": "proxy.conf.json",
+            "port": 4208
+          },
+          "configurations": {
+            "development": {
+              "buildTarget": "repositorio:build:development"
+            },
+            "production": {
+              "buildTarget": "repositorio:build:production"
+            }
+          },
+          "defaultConfiguration": "development"
+        }
+      }
+    },
+    "opac": {
+      "projectType": "application",
+      "root": "apps/opac",
+      "sourceRoot": "apps/opac/src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "apps/opac/src/main.ts",
+            "tsConfig": "apps/opac/tsconfig.app.json",
+            "index": "apps/opac/src/index.html",
+            "styles": [
+              "shared/styles.css"
+            ],
+            "outputPath": "dist/opac",
+            "polyfills": [
+              "zone.js"
+            ]
+          },
+          "configurations": {
+            "production": {
+              "optimization": true,
+              "outputHashing": "all",
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "1MB",
+                  "maximumError": "2MB"
+                }
+              ]
+            },
+            "development": {
+              "optimization": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "proxyConfig": "proxy.conf.json",
+            "port": 4209
+          },
+          "configurations": {
+            "development": {
+              "buildTarget": "opac:build:development"
+            },
+            "production": {
+              "buildTarget": "opac:build:production"
+            }
+          },
+          "defaultConfiguration": "development"
+        }
+      }
+    }
+  }
+}

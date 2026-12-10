@@ -1,0 +1,18 @@
+<?xml version="1.0" ?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.biblioframe</groupId>
+    <artifactId>biblioframe-parent</artifactId>
+    <version>2.1.0</version>
+  </parent>
+  <artifactId>catalog</artifactId>
+  <dependencies>
+<dependency><groupId>org.marc4j</groupId><artifactId>marc4j</artifactId><version>2.9.6</version></dependency>
+    <dependency>
+      <groupId>org.biblioframe</groupId>
+      <artifactId>core</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+  </dependencies>
+</project>

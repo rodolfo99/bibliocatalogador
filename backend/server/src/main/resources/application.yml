@@ -1,0 +1,47 @@
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: never
+spring:
+  task:
+    scheduling:
+      pool:
+        size: 3
+  application:
+    name: biblioframe
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/biblioframe}
+    username: ${DB_USER:biblioframe}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 15
+      connection-init-sql: "SET TIME ZONE '${APP_TIMEZONE:UTC}'"
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 52MB
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+app:
+  admin-user: ${ADMIN_USER:admin}
+  admin-password: ${ADMIN_PASSWORD}
+  demo-data: ${DEMO_DATA:false}
+  rdf-directory: ${RDF_DIRECTORY:./data/rdf}
+  base-uri: ${BASE_URI:http://localhost:8080/api/public/resources/}
+  repository-directory: ${REPOSITORY_DIRECTORY:./data/repository}
+  backup-directory: ${BACKUP_DIRECTORY:./data/backups}
+  backup-cron: ${BACKUP_CRON:-}
+  smtp-host: ${SMTP_HOST:}
+  smtp-port: ${SMTP_PORT:587}
+  smtp-user: ${SMTP_USER:}
+  smtp-password: ${SMTP_PASSWORD:}
+  smtp-from: ${SMTP_FROM:}

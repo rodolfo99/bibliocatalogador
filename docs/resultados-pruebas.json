@@ -1,0 +1,141 @@
+{
+  "project": "BiblioFrame",
+  "version": "2.0.0",
+  "recorded_at_utc": "2026-09-15T03:14:35.730695+00:00",
+  "build": {
+    "maven": "SUCCESS",
+    "java": 21,
+    "spring_boot": "3.5.16",
+    "angular": "21.2.23",
+    "angular_production_clients": [
+      "analisis",
+      "inventario",
+      "prestamos",
+      "consultas",
+      "administracion",
+      "adquisiciones",
+      "servicios",
+      "repositorio"
+    ]
+  },
+  "http_v1": {
+    "passed": 23,
+    "checks": [
+      "Administración exige autenticación",
+      "Inicio de sesión y perfil de permisos",
+      "Permisos aplicados por el servidor, sin acceso cruzado",
+      "Desactivar usuario revoca sesiones",
+      "Los borradores no se exponen en el OPAC",
+      "Control de versión impide sobrescrituras de catalogación",
+      "Código de barras único",
+      "Consulta combinada y disponibilidad pública",
+      "RDF Turtle, RDF/XML y JSON-LD; validación SHACL",
+      "Reconstrucción del grafo y SELECT SPARQL con resultados reales",
+      "SPARQL bloquea escritura, federación y carga remota",
+      "Lector bloqueado no puede obtener préstamos",
+      "Exclusividad del préstamo y protección de ejemplares prestados",
+      "Límite de renovaciones",
+      "Prioridad y cumplimiento de reservas; devolución única",
+      "Inventario: fotografía inicial, repetición, códigos ajenos y cierre",
+      "Recepción atómica: un duplicado revierte todos los ejemplares del lote",
+      "Recepciones parciales y cierre del pedido",
+      "Registro y resumen de servicios",
+      "Reportes CSV de los cinco conjuntos de datos",
+      "Dos solicitudes simultáneas: sólo un préstamo aceptado",
+      "Indicadores y bitácora disponibles",
+      "Cerrar sesión invalida el token"
+    ],
+    "prefix": "8df4b5da"
+  },
+  "http_v2": {
+    "passed": 33,
+    "checks": [
+      "Repositorio exige sesión autenticada",
+      "Rol y pertenencia a colección se verifican por separado",
+      "Control de versión en metadatos del repositorio",
+      "Permiso de lectura no autoriza edición",
+      "Borrador excluido del catálogo público",
+      "No se envía a revisión sin archivo y se rechaza PDF falso",
+      "Versión inmutable, nombre seguro y checksum de archivo",
+      "El depositante no aprueba su propio depósito",
+      "Revisión y publicación habilitan solo la versión aprobada",
+      "Repositorio enlazado a BIBFRAME y validado con SHACL",
+      "Acceso restringido y versiones históricas protegidas",
+      "Revocación de acceso efectiva en la descarga siguiente",
+      "Embargo futuro impide descarga anónima",
+      "Retiro oculta la publicación y conserva historial",
+      "Asignación presupuestal no puede exceder la fuente",
+      "Menor cotización vigente y adjudicación única",
+      "Compromisos previos impiden sobregiro al adjudicar",
+      "Facturas, notas de crédito y pagos respetan el saldo",
+      "Recepción de compra genera trabajos de catalogación",
+      "Catalogación obliga a completar procesamiento y etiquetado antes del envío",
+      "Donación incorpora ejemplar y recepción para análisis",
+      "Suscripciones y recepción única de fascículos",
+      "Grupo y calendario modifican vencimiento; no adeudo rechaza lector con préstamo",
+      "Baja por lote revierte al encontrar un ejemplar prestado",
+      "Constancia de no adeudo y credencial imprimibles",
+      "Restricciones temporales se aplican a préstamos",
+      "Reservas impiden solapamiento y registran inicio y fin de uso",
+      "Inventario filtrado conserva captura temporal y la confirma de forma atómica",
+      "Etiquetas con código de barras generado por Java",
+      "MARC21 y MARCXML: exportación, duplicados, importación y rechazo de entidades externas",
+      "Importación CSV maneja comillas y revierte el lote inválido",
+      "Contenido institucional y buzón de sugerencias",
+      "Nueve reportes operativos, vistas guardadas y permisos por módulo"
+    ],
+    "prefix": "6fabbab5"
+  },
+  "junit": [
+    {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suite": "org.biblioframe.server.IntegrationTest",
+      "checks": [
+        "duplicateInReceiptRollsBackWholeBatch",
+        "simultaneousCheckoutsHaveOnlyOneWinner",
+        "fineUsesOriginalTariffAndLateDays",
+        "modulePermissionsAndLastAdministratorAreProtected",
+        "sparqlQueryExecutesAgainstProjectedGraph",
+        "expiredReaderIsRejected"
+      ]
+    }
+  ],
+  "browser": {
+    "passed": 16,
+    "checks": [
+      "OPAC: filtros y ficha con ejemplares",
+      "Administración: alta de personal desde Angular",
+      "Análisis: nueva obra, edición y validación BIBFRAME",
+      "Inventario: apertura y lectura de código",
+      "Préstamos: préstamo, renovación y devolución",
+      "Adquisiciones: lista real de pedidos",
+      "Servicios: guardar y consultar resumen",
+      "Adquisiciones v2: fuente de financiamiento desde Angular",
+      "Préstamos v2: grupo y política desde Angular",
+      "Análisis v2: plantilla de captura desde Angular",
+      "Inventario v2: apertura con filtros desde Angular",
+      "Servicios v2: recurso reservable desde Angular",
+      "Administración v2: catálogo de escuelas desde Angular",
+      "Repositorio: colección, depósito, carga, revisión y publicación desde Angular",
+      "OPAC: descarga anónima de la versión publicada",
+      "Vista móvil 390 px sin desbordamiento"
+    ],
+    "consoleErrors": []
+  },
+  "v1_migration_unchanged": true,
+  "server_jar_sha256": "a9addbd08e3ff1103528f01bc0d427e14bb056edfe39aaf441dc4d1a4c40077c",
+  "local_database": "PGlite 0.5.8, PostgreSQL 18.3 WASM con adaptador TCP; JDBC real, un pool de una conexión, preferQueryMode=simple, migraciones V1/V2 aplicadas secuencialmente, Flyway desactivado sólo en el arnés local.",
+  "not_executed": [
+    "Docker",
+    "PostgreSQL 17 nativo",
+    "pg_dump y pg_restore",
+    "SMTP real",
+    "CI remoto",
+    "pruebas de carga y concurrencia nativa",
+    "recuperación ante caída"
+  ],
+  "scope": "Estos resultados no acreditan equivalencia completa con SIABUC 9. Véase COBERTURA-SIABUC9.md."
+}

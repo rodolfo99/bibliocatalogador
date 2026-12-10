@@ -1,0 +1,18 @@
+<?xml version="1.0" ?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.biblioframe</groupId>
+    <artifactId>biblioframe-parent</artifactId>
+    <version>2.1.0</version>
+  </parent>
+  <artifactId>circulation</artifactId>
+  <dependencies>
+<dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-mail</artifactId></dependency>
+    <dependency>
+      <groupId>org.biblioframe</groupId>
+      <artifactId>core</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+  </dependencies>
+</project>

@@ -1,0 +1,348 @@
+<bf-notice [error]="error" [message]="message" />
+<div class="catalog-tabs">
+  <button [class.ghost]="tab!=='deposits'" (click)="tab='deposits'">
+    Depósitos digitales</button
+  >@if(admin){<button
+    [class.ghost]="tab!=='collections'"
+    (click)="tab='collections'"
+  >
+    Colecciones y permisos</button
+  >}
+</div>
+@if(tab==='collections'&&admin){
+<div class="repository-grid">
+  <div>
+    <form class="card" (ngSubmit)="addCollection()">
+      <h2>Nueva colección</h2>
+      <label
+        >Nombre de colección<input
+          name="name"
+          [(ngModel)]="newCollection.name"
+          required
+          maxlength="200" /></label
+      ><label
+        >Descripción de colección<textarea
+          name="description"
+          [(ngModel)]="newCollection.description"
+          rows="3"
+          maxlength="20000"
+        ></textarea></label
+      ><button [disabled]="busy">Crear colección</button>
+    </form>
+  </div>
+  <form class="card" (ngSubmit)="saveMember()">
+    <h2>Acceso por usuario</h2>
+    <label
+      >Colección<select
+        name="collection"
+        aria-label="Colección"
+        [(ngModel)]="member.collectionId"
+        (ngModelChange)="loadMembers()"
+        required
+      >
+        <option value="">Seleccionar…</option>
+        @for(c of collections;track c.id){
+        <option [value]="c.id">{{c.name}}</option>
+        }
+      </select></label
+    ><label
+      >Usuario<select
+        name="user"
+        aria-label="Usuario"
+        [(ngModel)]="member.userId"
+        required
+      >
+        <option value="">Seleccionar…</option>
+        @for(u of users;track u.id){
+        <option [value]="u.id">{{u.displayName}} · {{u.username}}</option>
+        }
+      </select></label
+    ><label
+      >Permiso<select
+        name="permission"
+        aria-label="Permiso"
+        [(ngModel)]="member.permission"
+      >
+        <option value="READ">Lectura de archivos restringidos</option>
+        <option value="DEPOSIT">Lectura y depósito</option>
+        <option value="REVIEW">Lectura, depósito y revisión</option>
+        <option value="NONE">Retirar acceso</option>
+      </select></label
+    >
+    <p class="section-note">
+      El usuario debe tener el módulo Repositorio asignado. Para revisar,
+      necesita además el rol Revisión del repositorio.
+    </p>
+    <button [disabled]="busy">Guardar permiso</button>
+    <div class="timeline">
+      @for(m of members;track m.userId){
+      <p><strong>{{m.displayName}}</strong><br />{{state(m.permission)}}</p>
+      }
+    </div>
+  </form>
+</div>
+} @if(tab==='deposits'){
+<div class="toolbar">
+  <div>
+    <h2>Conocimiento que se conserva</h2>
+    <p class="section-note">
+      {{deposits.total}} depósitos accesibles · {{collections.length}}
+      colecciones
+    </p>
+  </div>
+  <button (click)="create()" [disabled]="!collections.length">
+    + Nuevo depósito
+  </button>
+</div>
+@if(!collections.length){
+<div class="card">
+  <h2>Sin colecciones asignadas</h2>
+  <p>
+    El administrador debe crear una colección y asignarle acceso para comenzar.
+  </p>
+</div>
+}
+<form class="search-row" (ngSubmit)="load()">
+  <input
+    name="q"
+    aria-label="Buscar depósitos"
+    [(ngModel)]="q"
+    placeholder="Buscar por título o autor"
+  /><button [disabled]="busy">Buscar</button>
+</form>
+@if(editing){
+<form class="card" (ngSubmit)="save()">
+  <h2>{{detail?'Editar metadatos':'Nuevo depósito digital'}}</h2>
+  <div class="form-grid">
+    <label
+      >Colección del depósito<select
+        name="collectionId"
+        aria-label="Colección del depósito"
+        [(ngModel)]="form.collectionId"
+        required
+        [disabled]="!!detail"
+      >
+        @for(c of collections;track c.id){
+        <option [ngValue]="c.id">{{c.name}}</option>
+        }
+      </select></label
+    ><label
+      >Título del depósito<input
+        name="title"
+        [(ngModel)]="form.title"
+        required
+        maxlength="1000" /></label
+    ><label
+      >Autor o creador<input
+        name="creator"
+        [(ngModel)]="form.creator"
+        required
+        maxlength="1000" /></label
+    ><label
+      >Idioma<input
+        name="language"
+        [(ngModel)]="form.language"
+        required
+        pattern="[a-z]{3}"
+        maxlength="3" /></label
+    ><label
+      >Palabras clave<input
+        name="keywords"
+        [(ngModel)]="form.keywords"
+        maxlength="2000" /></label
+    ><label
+      >Licencia o declaración de derechos<input
+        name="license"
+        [(ngModel)]="form.license"
+        maxlength="300"
+        placeholder="Por ejemplo: CC BY 4.0" /></label
+    ><label
+      >Acceso al archivo<select
+        name="access"
+        aria-label="Acceso al archivo"
+        [(ngModel)]="form.access"
+      >
+        <option value="RESTRICTED">Restringido a usuarios autorizados</option>
+        <option value="PUBLIC">Público</option>
+        <option value="EMBARGO">Embargo temporal</option>
+      </select></label
+    >@if(form.access==='EMBARGO'){<label
+      >Disponible a partir de<input
+        name="embargo"
+        type="date"
+        [(ngModel)]="form.embargoUntil"
+        required /></label
+    >}
+  </div>
+  <label
+    >Resumen o descripción<textarea
+      name="description"
+      [(ngModel)]="form.description"
+      required
+      rows="5"
+      maxlength="20000"
+    ></textarea></label
+  ><bf-lookup
+    path="/reference/v2/works"
+    label="Vincular con una obra BIBFRAME (opcional)"
+    (picked)="form.workId=$event?.id||null"
+  />
+  <div class="actions">
+    <button [disabled]="busy">Guardar depósito</button
+    ><button class="ghost" type="button" (click)="editing=false">
+      Cancelar
+    </button>
+  </div>
+</form>
+} @if(detail&&!editing){
+<div class="repository-grid">
+  <article class="card">
+    <span class="pill">{{state(detail.status)}}</span>
+    <h2>{{detail.title}}</h2>
+    <p>{{detail.creator}}</p>
+    <p class="preserve-lines">{{detail.description}}</p>
+    <div class="meta-grid">
+      <p><small>Colección</small>{{collectionName(detail.collectionId)}}</p>
+      <p>
+        <small>Acceso</small>{{state(detail.access)}} @if(detail.embargoUntil){·
+        {{detail.embargoUntil}}}
+      </p>
+      <p><small>Derechos</small>{{detail.license||'Sin especificar'}}</p>
+      <p><small>Responsable del depósito</small>{{detail.owner}}</p>
+    </div>
+    <p class="section-note">{{detail.keywords}}</p>
+    @if(detail.canEdit){
+    <div class="actions">
+      @if(detail.status==='DRAFT'||detail.status==='REJECTED'){<button
+        class="ghost"
+        (click)="edit()"
+      >
+        Editar metadatos</button
+      ><button (click)="transition('SUBMIT')" [disabled]="busy">
+        Enviar a revisión</button
+      >}@else if(detail.status!=='SUBMITTED'){<button
+        class="ghost"
+        (click)="transition('REOPEN')"
+        [disabled]="busy"
+      >
+        Reabrir para nueva versión</button
+      >}
+    </div>
+    }
+    @if(detail.canReview&&(detail.status==='SUBMITTED'||detail.status==='PUBLISHED')){
+    <div class="card">
+      <h3>Revisión del depósito</h3>
+      <label
+        >Observaciones de revisión<textarea
+          [(ngModel)]="comment"
+          maxlength="2000"
+          rows="3"
+        ></textarea>
+      </label>
+      <div class="actions">
+        @if(detail.status==='SUBMITTED'){<button
+          (click)="transition('PUBLISH')"
+          [disabled]="busy"
+        >
+          Aprobar y publicar</button
+        ><button
+          class="ghost"
+          (click)="transition('REJECT')"
+          [disabled]="busy||!comment.trim()"
+        >
+          Solicitar cambios</button
+        >}@else{<button
+          class="ghost"
+          (click)="transition('WITHDRAW')"
+          [disabled]="busy||!comment.trim()"
+        >
+          Retirar publicación</button
+        >}
+      </div>
+    </div>
+    }
+    <h3>Versiones del archivo</h3>
+    @for(f of detail.files;track f.id){
+    <div class="file-version">
+      <div class="toolbar">
+        <strong>{{f.filename}}</strong
+        ><button class="ghost small" (click)="download(f)">
+          Descargar versión {{f.version}}
+        </button>
+      </div>
+      <small
+        >{{f.byteSize|number}} bytes · {{f.createdAt|date:'medium'}} ·
+        {{f.uploadedBy}}</small
+      ><code>SHA-256 {{f.sha256}}</code>
+    </div>
+    }@empty{
+    <p>No se ha cargado un archivo.</p>
+    }
+    @if(detail.canEdit&&(detail.status==='DRAFT'||detail.status==='REJECTED')){
+    <form (ngSubmit)="upload()">
+      <label
+        >Archivo del depósito<input
+          name="file"
+          type="file"
+          (change)="pick($event)"
+          accept=".pdf,.txt,.png,.jpg,.jpeg,.mp3,.mp4,.epub"
+          required
+      /></label>
+      <p class="section-note">
+        Hasta 50 MiB por versión. Se conservan las versiones anteriores.
+      </p>
+      <button [disabled]="busy||!file">Cargar nueva versión</button>
+    </form>
+    }
+  </article>
+  <aside class="card">
+    <h3>Historial</h3>
+    <div class="timeline">
+      @for(e of detail.events;track e.id){
+      <p>
+        <strong>{{eventName(e.action)}}</strong><br />{{e.actor}} ·
+        {{e.createdAt|date:'short'}}@if(e.comment){<br />{{e.comment}}}
+      </p>
+      }
+    </div>
+  </aside>
+</div>
+}
+<div class="card flush">
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Depósito</th>
+          <th>Colección</th>
+          <th>Estado</th>
+          <th>Acceso</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for(d of deposits.items;track d.id){
+        <tr>
+          <td><strong>{{d.title}}</strong><small>{{d.creator}}</small></td>
+          <td>{{collectionName(d.collectionId)}}</td>
+          <td><span class="pill">{{state(d.status)}}</span></td>
+          <td>{{state(d.access)}}</td>
+          <td>
+            <button class="small ghost" (click)="open(d.id)">
+              Abrir depósito
+            </button>
+          </td>
+        </tr>
+        }@empty{
+        <tr>
+          <td colspan="5" class="empty">
+            No hay depósitos que coincidan con la búsqueda.
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <bf-pagebar [data]="deposits" [busy]="busy" (change)="load($event)" />
+</div>
+}

@@ -1,0 +1,248 @@
+<div class="tabs">
+  <button [class.active]="tab==='items'" (click)="switchTab('items')">
+    Control de ejemplares</button
+  ><button [class.active]="tab==='counts'" (click)="switchTab('counts')">
+    Inventario físico
+  </button>
+</div>
+<bf-notice [error]="error" [message]="message" />
+@if(tab==='items'){
+<div class="toolbar">
+  <div class="inline">
+    <input
+      [(ngModel)]="q"
+      aria-label="Buscar ejemplar"
+      placeholder="Código de barras o título"
+      (keyup.enter)="load()"
+    /><button class="ghost" (click)="load()" [disabled]="busy">Buscar</button>
+  </div>
+  <button (click)="newItem()">+ Nuevo ejemplar</button>
+</div>
+<div class="card flush">
+  <div class="card-header">
+    <div>
+      <h2>Acervo de la biblioteca</h2>
+      <p>Ubicación y estado de cada ejemplar</p>
+    </div>
+    <span class="pill">BIBFRAME Item</span>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Ejemplar / título</th>
+          <th>Biblioteca</th>
+          <th>Signatura</th>
+          <th>Estado</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for(c of items.items;track c.id){
+        <tr>
+          <td><strong>{{c.barcode}}</strong><small>{{c.title}}</small></td>
+          <td>{{c.libraryName}}</td>
+          <td>{{c.shelfmark}}</td>
+          <td>
+            <span class="pill" [class.warn]="c.status!=='AVAILABLE'"
+              >{{label(c.status)}}</span
+            >
+          </td>
+          <td>
+            <button
+              class="ghost small"
+              (click)="edit(c)"
+              [disabled]="c.status==='ON_LOAN'"
+            >
+              Editar
+            </button>
+          </td>
+        </tr>
+        }@empty{
+        <tr>
+          <td colspan="5" class="empty">No se encontraron ejemplares.</td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <bf-pagebar [data]="items" [busy]="busy" (change)="load($event)" />
+</div>
+@if(editing){
+<form class="card" (ngSubmit)="save()">
+  <h2>{{editId?'Editar ejemplar':'Nuevo ejemplar'}}</h2>
+  @if(!editId){<bf-lookup
+    path="/reference/instances"
+    label="Edición del catálogo"
+    (picked)="item.instanceId=$event?.id||''"
+  />}
+  <div class="form-grid">
+    <label
+      >Código de barras<input
+        name="barcode"
+        [(ngModel)]="item.barcode"
+        required
+        maxlength="100"
+        [disabled]="!!editId" /></label
+    ><label
+      >Biblioteca<select name="library" [(ngModel)]="item.libraryId" required>
+        @for(l of libraries;track l.id){
+        <option [value]="l.id">{{l.name}}</option>
+        }
+      </select></label
+    ><label
+      >Signatura topográfica<input
+        name="shelf"
+        [(ngModel)]="item.shelfmark"
+        maxlength="150" /></label
+    >@if(editId){<label
+      >Estado<select name="status" [(ngModel)]="item.status">
+        <option value="AVAILABLE">Disponible</option>
+        <option value="REPAIR">En reparación</option>
+        <option value="LOST">Extraviado</option>
+        <option value="WITHDRAWN">Baja</option>
+      </select></label
+    >}
+  </div>
+  <div class="actions">
+    <button [disabled]="busy">Guardar ejemplar</button
+    ><button type="button" class="ghost" (click)="editing=false">
+      Cancelar
+    </button>
+  </div>
+</form>
+}} @if(tab==='counts'){
+<div class="split">
+  <form class="card" (ngSubmit)="start()">
+    <h2>Abrir inventario</h2>
+    <p class="section-note">
+      El acervo se fija al abrir la sesión. Los ejemplares prestados al inicio
+      se justifican por separado.
+    </p>
+    <label
+      >Nombre del inventario<input
+        name="name"
+        [(ngModel)]="countName"
+        placeholder="Inventario anual 2026"
+        required
+        maxlength="200" /></label
+    ><label
+      >Biblioteca<select name="lib" [(ngModel)]="countLibrary" required>
+        @for(l of libraries;track l.id){
+        <option [value]="l.id">{{l.name}}</option>
+        }
+      </select></label
+    ><button [disabled]="busy">Crear inventario</button>
+  </form>
+  <div class="card flush">
+    <div class="card-header"><h2>Sesiones de inventario</h2></div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Estado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for(c of counts.items;track c.id){
+          <tr>
+            <td><strong>{{c.name}}</strong><small>{{c.libraryName}}</small></td>
+            <td>{{c.status==='OPEN'?'Abierto':'Cerrado'}}</td>
+            <td>
+              <button
+                class="ghost small"
+                (click)="open(c.id)"
+                [disabled]="busy"
+              >
+                Abrir
+              </button>
+            </td>
+          </tr>
+          }@empty{
+          <tr>
+            <td colspan="3" class="empty">Sin sesiones.</td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <bf-pagebar [data]="counts" [busy]="busy" (change)="stocktakes($event)" />
+  </div>
+</div>
+@if(current){
+<div class="toolbar">
+  <h2>{{current.name}}</h2>
+  @if(current.status==='OPEN'){<button
+    class="ghost"
+    (click)="close()"
+    [disabled]="busy"
+  >
+    Cerrar inventario</button
+  >}@else{<span class="pill">Inventario cerrado</span>}
+</div>
+<div class="stats">
+  <div class="stat">
+    <span>ESPERADOS</span><strong>{{current.summary.expected}}</strong>
+  </div>
+  <div class="stat">
+    <span>LOCALIZADOS</span><strong>{{current.summary.seen}}</strong>
+  </div>
+  <div class="stat">
+    <span>EN PRÉSTAMO AL INICIO</span
+    ><strong>{{current.summary.justifiedLoan}}</strong>
+  </div>
+  <div class="stat">
+    <span>NO LOCALIZADOS</span><strong>{{current.summary.missing}}</strong>
+  </div>
+</div>
+@if(current.status==='OPEN'){
+<form class="card" (ngSubmit)="scan(scanInput)">
+  <label>Leer código de barras</label>
+  <div class="inline">
+    <input
+      #scanInput
+      name="scan"
+      [(ngModel)]="barcode"
+      placeholder="Escanee o escriba y presione Enter"
+      required
+      autofocus
+    /><button [disabled]="busy">Registrar lectura</button>
+  </div>
+</form>
+}
+<div class="card flush">
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Ejemplar</th>
+          <th>Título</th>
+          <th>Signatura</th>
+          <th>Resultado</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for(e of entries.items;track e.barcode){
+        <tr>
+          <td><strong>{{e.barcode}}</strong></td>
+          <td>{{e.title}}</td>
+          <td>{{e.shelfmark}}</td>
+          <td>
+            <span class="pill" [class.warn]="e.result==='MISSING'"
+              >{{label(e.result)}}</span
+            >
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <bf-pagebar [data]="entries" [busy]="busy" (change)="entryPage($event)" />
+</div>
+}}
+
+<bf-operations module="inventario" />
+
+<bf-reports />

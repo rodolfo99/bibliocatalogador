@@ -1,0 +1,157 @@
+<bf-notice [error]="error" [message]="message" />
+<div class="toolbar">
+  <div>
+    <h2>Pedidos de material bibliográfico</h2>
+    <p class="section-note">
+      Registra el pedido, recibe ejemplares y actualiza el acervo.
+    </p>
+  </div>
+  <button (click)="newOrder()">+ Nuevo pedido</button>
+</div>
+<div class="card flush">
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Pedido / título</th>
+          <th>Proveedor</th>
+          <th>Recibidos</th>
+          <th>Importe</th>
+          <th>Estado</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for(o of orders.items;track o.id){
+        <tr>
+          <td><strong>{{o.reference}}</strong><small>{{o.title}}</small></td>
+          <td>{{o.supplier}}</td>
+          <td>{{o.received}} / {{o.quantity}}</td>
+          <td>{{o.total|number:'1.2-2'}} {{o.currency}}</td>
+          <td>
+            <span class="pill" [class.warn]="o.status==='PARTIAL'"
+              >{{status(o.status)}}</span
+            >
+          </td>
+          <td>
+            <div class="row-actions">
+              @if(o.status==='ORDERED'||o.status==='PARTIAL'){<button
+                class="small"
+                (click)="openReceipt(o)"
+              >
+                Recibir</button
+              >}@if(o.status==='ORDERED'){<button
+                class="ghost small"
+                (click)="cancel(o.id)"
+                [disabled]="busy"
+              >
+                Cancelar</button
+              >}
+            </div>
+          </td>
+        </tr>
+        }@empty{
+        <tr>
+          <td colspan="6" class="empty">Aún no hay pedidos de adquisición.</td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <bf-pagebar [data]="orders" [busy]="busy" (change)="load($event)" />
+</div>
+@if(editing){
+<form class="card" (ngSubmit)="save()">
+  <h2>Nuevo pedido</h2>
+  <bf-lookup
+    path="/reference/instances"
+    label="Edición por adquirir"
+    (picked)="form.instanceId=$event?.id||''"
+  />
+  <div class="form-grid">
+    <label
+      >Proveedor / donante<input
+        name="supplier"
+        [(ngModel)]="form.supplier"
+        required
+        maxlength="300" /></label
+    ><label
+      >Referencia del pedido<input
+        name="ref"
+        [(ngModel)]="form.reference"
+        required
+        maxlength="100" /></label
+    ><label
+      >Biblioteca receptora<select
+        name="lib"
+        [(ngModel)]="form.libraryId"
+        required
+      >
+        @for(l of libraries;track l.id){
+        <option [value]="l.id">{{l.name}}</option>
+        }
+      </select></label
+    ><label
+      >Cantidad de ejemplares<input
+        type="number"
+        name="qty"
+        [(ngModel)]="form.quantity"
+        required
+        min="1"
+        max="1000" /></label
+    ><label
+      >Precio unitario<input
+        type="number"
+        name="price"
+        [(ngModel)]="form.unitPrice"
+        required
+        min="0"
+        step="0.01" /></label
+    ><label
+      >Moneda<select name="currency" [(ngModel)]="form.currency">
+        <option>MXN</option>
+        <option>USD</option>
+        <option>EUR</option>
+      </select></label
+    >
+  </div>
+  <div class="actions">
+    <button [disabled]="busy">Registrar pedido</button
+    ><button class="ghost" type="button" (click)="editing=false">
+      Cancelar
+    </button>
+  </div>
+</form>
+} @if(receiving){
+<form class="card" (ngSubmit)="receive()">
+  <h2>Recibir pedido {{receiving.reference}}</h2>
+  <p>
+    Pendientes: {{receiving.quantity-receiving.received}} ejemplares de
+    {{receiving.title}}.
+  </p>
+  <label
+    >Códigos de barras · uno por línea<textarea
+      name="barcodes"
+      [(ngModel)]="barcodes"
+      placeholder="BIB-0004&#10;BIB-0005"
+      required
+      rows="5"
+    ></textarea></label
+  ><label
+    >Signatura topográfica<input
+      name="shelf"
+      [(ngModel)]="shelfmark"
+      maxlength="150"
+  /></label>
+  <div class="actions">
+    <button [disabled]="busy">Registrar recepción</button
+    ><button class="ghost" type="button" (click)="receiving=null">
+      Cancelar
+    </button>
+  </div>
+</form>
+}
+
+<bf-operations module="adquisiciones" />
+
+<bf-reports />

@@ -1,0 +1,271 @@
+<div class="tabs">
+  <button [class.active]="tab==='loans'" (click)="switchTab('loans')">
+    Préstamos y devoluciones</button
+  ><button [class.active]="tab==='patrons'" (click)="switchTab('patrons')">
+    Lectores</button
+  ><button
+    [class.active]="tab==='reservations'"
+    (click)="switchTab('reservations')"
+  >
+    Reservas
+  </button>
+</div>
+<bf-notice [error]="error" [message]="message" />
+@if(tab==='loans'){
+<form class="card" (ngSubmit)="checkout()">
+  <h2>Registrar préstamo</h2>
+  <div class="form-grid">
+    <bf-lookup
+      path="/circulation/patrons"
+      label="Lector / credencial"
+      (picked)="patronId=$event?.id||''"
+    /><label
+      >Código de barras del ejemplar<input
+        name="barcode"
+        [(ngModel)]="barcode"
+        placeholder="BIB-0001"
+        required
+        maxlength="100"
+    /></label>
+  </div>
+  <button [disabled]="busy">Prestar ejemplar</button>
+</form>
+<div class="toolbar">
+  <div class="inline">
+    <input
+      [(ngModel)]="q"
+      aria-label="Buscar préstamos"
+      placeholder="Lector, credencial, título o código"
+      (keyup.enter)="load()"
+    /><button class="ghost" (click)="load()" [disabled]="busy">Buscar</button>
+  </div>
+  <label class="checkbox"
+    ><input type="checkbox" [(ngModel)]="history" (change)="load()" />Incluir
+    devueltos</label
+  >
+</div>
+<div class="card flush">
+  <div class="card-header"><h2>Circulación del acervo</h2></div>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Ejemplar / obra</th>
+          <th>Lector</th>
+          <th>Vencimiento</th>
+          <th>Estado / multa</th>
+          <th>Operaciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for(l of loans.items;track l.id){
+        <tr>
+          <td><strong>{{l.barcode}}</strong><small>{{l.title}}</small></td>
+          <td>{{l.fullName}}<small>{{l.cardNumber}}</small></td>
+          <td>{{l.dueOn}}<small>{{l.renewals}} renovaciones</small></td>
+          <td>
+            <span class="pill" [class.bad]="l.overdue"
+              >{{l.returnedAt?'Devuelto':l.overdue?'Vencido':'Activo'}}</span
+            >@if(l.fine>0){<small
+              >Multa: {{l.fine | number:'1.2-2'}} {{l.fineSettled?'·
+              resuelta':'· pendiente'}}</small
+            >}
+          </td>
+          <td>
+            <div class="row-actions">
+              @if(!l.returnedAt){<button
+                class="ghost small"
+                (click)="action(l.id,'renew')"
+                [disabled]="busy"
+              >
+                Renovar</button
+              ><button
+                class="small"
+                (click)="action(l.id,'return')"
+                [disabled]="busy"
+              >
+                Devolver</button
+              >}@if(l.fine>0&&!l.fineSettled&&l.returnedAt){<button
+                class="ghost small"
+                (click)="fine(l.id,'PAID')"
+                [disabled]="busy"
+              >
+                Pagada</button
+              ><button
+                class="ghost small"
+                (click)="fine(l.id,'WAIVED')"
+                [disabled]="busy"
+              >
+                Condonar</button
+              >}
+            </div>
+          </td>
+        </tr>
+        }@empty{
+        <tr>
+          <td colspan="5" class="empty">No hay préstamos para mostrar.</td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <bf-pagebar [data]="loans" [busy]="busy" (change)="load($event)" />
+</div>
+} @if(tab==='patrons'){
+<div class="toolbar">
+  <div class="inline">
+    <input
+      [(ngModel)]="patronQ"
+      aria-label="Buscar lector"
+      placeholder="Nombre o credencial"
+      (keyup.enter)="loadPatrons()"
+    /><button class="ghost" (click)="loadPatrons()">Buscar</button>
+  </div>
+  <button (click)="newReader()">+ Nuevo lector</button>
+</div>
+<div class="card flush">
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Lector / credencial</th>
+          <th>Correo</th>
+          <th>Vigencia</th>
+          <th>Estado</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for(p of patrons.items;track p.id){
+        <tr>
+          <td>
+            <strong>{{p.fullName}}</strong><small>{{p.cardNumber}}</small>
+          </td>
+          <td>{{p.email}}</td>
+          <td>{{p.expiresOn}}</td>
+          <td>
+            <span class="pill" [class.bad]="!p.active"
+              >{{p.active?'Activo':'Bloqueado'}}</span
+            >
+          </td>
+          <td>
+            <button class="ghost small" (click)="editReader(p)">Editar</button>
+          </td>
+        </tr>
+        }@empty{
+        <tr>
+          <td colspan="5" class="empty">
+            Registre los lectores de su biblioteca.
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <bf-pagebar [data]="patrons" [busy]="busy" (change)="loadPatrons($event)" />
+</div>
+@if(readerEditing){
+<form class="card" (ngSubmit)="saveReader()">
+  <h2>{{reader.id?'Editar lector':'Nuevo lector'}}</h2>
+  <div class="form-grid">
+    <label
+      >Número de credencial<input
+        name="card"
+        [(ngModel)]="reader.cardNumber"
+        required
+        maxlength="80" /></label
+    ><label
+      >Nombre completo<input
+        name="name"
+        [(ngModel)]="reader.fullName"
+        required
+        maxlength="250" /></label
+    ><label
+      >Correo electrónico<input
+        type="email"
+        name="email"
+        [(ngModel)]="reader.email" /></label
+    ><label
+      >Credencial vigente hasta<input
+        type="date"
+        name="expires"
+        [(ngModel)]="reader.expiresOn"
+        required /></label
+    ><label class="checkbox"
+      ><input type="checkbox" name="active" [(ngModel)]="reader.active" />Lector
+      activo</label
+    >
+  </div>
+  <div class="actions">
+    <button [disabled]="busy">Guardar lector</button
+    ><button type="button" class="ghost" (click)="readerEditing=false">
+      Cancelar
+    </button>
+  </div>
+</form>
+}} @if(tab==='reservations'){
+<form class="card" (ngSubmit)="reserve()">
+  <h2>Nueva reserva de obra</h2>
+  <div class="form-grid">
+    <bf-lookup
+      path="/circulation/patrons"
+      label="Lector"
+      (picked)="reservePatron=$event?.id||''"
+    /><bf-lookup
+      path="/public/catalog"
+      label="Obra del catálogo público"
+      (picked)="reserveWork=$event?.id||''"
+    />
+  </div>
+  <button [disabled]="busy">Registrar reserva</button>
+</form>
+<div class="card flush">
+  <div class="card-header">
+    <h2>Reservas en espera</h2>
+    <span class="subtle">Atención por orden de registro</span>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Obra</th>
+          <th>Lector</th>
+          <th>Fecha</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for(r of reservations.items;track r.id){
+        <tr>
+          <td><strong>{{r.title}}</strong></td>
+          <td>{{r.fullName}}</td>
+          <td>{{r.createdAt|date:'dd/MM/yyyy HH:mm'}}</td>
+          <td>
+            <button
+              class="ghost small"
+              (click)="cancel(r.id)"
+              [disabled]="busy"
+            >
+              Cancelar
+            </button>
+          </td>
+        </tr>
+        }@empty{
+        <tr>
+          <td colspan="4" class="empty">Sin reservas pendientes.</td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <bf-pagebar
+    [data]="reservations"
+    [busy]="busy"
+    (change)="loadReservations($event)"
+  />
+</div>
+}
+
+<bf-operations module="prestamos" />
+
+<bf-reports />

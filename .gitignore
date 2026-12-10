@@ -1,0 +1,12 @@
+.env
+backups/
+**/target/
+**/node_modules/
+**/dist/
+**/.angular/
+**/data/
+*.log
+.idea/
+*.iml
+.DS_Store
+tests/browser/results/

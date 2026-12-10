@@ -1,0 +1,15 @@
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix bf: <http://id.loc.gov/ontologies/bibframe/> .
+@prefix ex: <https://biblioframe.example/shapes/> .
+ex:WorkShape a sh:NodeShape ; sh:targetClass bf:Work ;
+ sh:property [ sh:path bf:title ; sh:minCount 1 ; sh:class bf:Title ] ;
+ sh:property [ sh:path bf:language ; sh:minCount 1 ; sh:nodeKind sh:IRI ] .
+ex:TitleShape a sh:NodeShape ; sh:targetClass bf:Title ;
+ sh:property [ sh:path bf:mainTitle ; sh:minCount 1 ; sh:minLength 1 ] .
+ex:InstanceShape a sh:NodeShape ; sh:targetClass bf:Instance ;
+ sh:property [ sh:path bf:instanceOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class bf:Work ] ;
+ sh:property [ sh:path bf:title ; sh:minCount 1 ; sh:class bf:Title ] .
+ex:ItemShape a sh:NodeShape ; sh:targetClass bf:Item ;
+ sh:property [ sh:path bf:itemOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class bf:Instance ] ;
+ sh:property [ sh:path bf:heldBy ; sh:minCount 1 ; sh:class bf:Organization ] ;
+ sh:property [ sh:path bf:identifiedBy ; sh:minCount 1 ; sh:or ( [ sh:class bf:Barcode ] [ sh:class bf:Local ] ) ] .

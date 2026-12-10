@@ -1,0 +1,395 @@
+<div class="tabs">
+  <button [class.active]="tab==='works'" (click)="switchTab('works')">
+    Obras y ediciones</button
+  ><button
+    [class.active]="tab==='authorities'"
+    (click)="switchTab('authorities')"
+  >
+    Control de autoridades
+  </button>
+</div>
+<bf-notice [error]="error" [message]="message" />
+@if(tab==='works'){
+<div class="toolbar">
+  <div class="inline">
+    <input
+      aria-label="Buscar obra"
+      [(ngModel)]="q"
+      placeholder="Buscar por título de la obra"
+      (keyup.enter)="load()"
+    /><button class="ghost" (click)="load()" [disabled]="busy">Buscar</button>
+  </div>
+  <button (click)="newWork()">+ Nueva obra</button>
+</div>
+<div class="card flush">
+  <div class="card-header">
+    <div>
+      <h2>Catálogo de obras</h2>
+      <p>Cada obra reúne sus ediciones y ejemplares</p>
+    </div>
+    <span class="pill">BIBFRAME Work</span>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Título / clasificación</th>
+          <th>Idioma</th>
+          <th>Estado</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for(w of works.items;track w.id){
+        <tr>
+          <td>
+            <strong>{{w.title}}</strong
+            ><small>{{w.classification || 'Sin clasificación'}}</small>
+          </td>
+          <td>{{w.language}}</td>
+          <td>
+            <span
+              class="pill"
+              [class.warn]="w.status==='DRAFT'"
+              [class.bad]="w.status==='WITHDRAWN'"
+              >{{w.status==='PUBLISHED'?'Publicado':w.status==='DRAFT'?'Borrador':'Retirado'}}</span
+            >
+          </td>
+          <td>
+            <button class="ghost small" (click)="edit(w.id)" [disabled]="busy">
+              Abrir ficha BIBFRAME
+            </button>
+            <button class="ghost small" (click)="marcWork=w" [disabled]="busy || editing" [title]="editing?'Cierre la ficha abierta para editar MARC':'Editar campos y subcampos'">Editar MARC</button>
+          </td>
+        </tr>
+        }@empty{
+        <tr>
+          <td colspan="4" class="empty">
+            No hay obras. Cree la primera ficha.
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <bf-pagebar [data]="works" [busy]="busy" (change)="load($event)" />
+</div>
+@if(editing){
+<form class="card" #workForm="ngForm" (ngSubmit)="save(workForm)">
+  <div class="toolbar">
+    <h2>{{form.id?'Editar obra':'Nueva obra'}}</h2>
+    <button type="button" class="ghost small" (click)="editing=false">
+      Cerrar
+    </button>
+  </div>
+  <div class="form-grid">
+    <label class="wide"
+      >Título principal<input
+        name="title"
+        [(ngModel)]="form.title"
+        required
+        maxlength="1000" /></label
+    ><label
+      >Subtítulo<input
+        name="subtitle"
+        [(ngModel)]="form.subtitle"
+        maxlength="1000" /></label
+    ><label
+      >Idioma (código MARC de 3 letras)<input
+        name="lang"
+        [(ngModel)]="form.language"
+        required
+        pattern="[a-z]{3}"
+        placeholder="spa, eng, fre" /></label
+    ><label
+      >Sistema de clasificación<select
+        name="scheme"
+        [(ngModel)]="form.classificationScheme"
+      >
+        <option>DDC</option>
+        <option>LCC</option>
+        <option>LOCAL</option>
+      </select></label
+    ><label
+      >Clasificación<input
+        name="classification"
+        [(ngModel)]="form.classification"
+        maxlength="120" /></label
+    ><label
+      >Estado del registro<select name="status" [(ngModel)]="form.status">
+        <option value="DRAFT">Borrador</option>
+        <option value="PUBLISHED">Publicado en consultas</option>
+        <option value="WITHDRAWN">Retirado del catálogo público</option>
+      </select></label
+    ><label class="wide"
+      >Resumen<textarea
+        name="summary"
+        [(ngModel)]="form.summary"
+        maxlength="20000"
+      ></textarea>
+    </label>
+  </div>
+  <div class="split">
+    <div>
+      <h3>Colaboradores</h3>
+      <bf-lookup
+        path="/catalog/authorities"
+        label="Añadir persona u organización"
+        (picked)="contribution($event)"
+      />@for(c of form.contributions;track c.authorityId;let i=$index){
+      <div class="inline">
+        <span class="chip">{{c.label}}</span
+        ><select [name]="'role'+i" [(ngModel)]="c.role">
+          <option value="aut">Autor</option>
+          <option value="edt">Editor</option>
+          <option value="trl">Traductor</option>
+          <option value="ill">Ilustrador</option>
+          <option value="ctb">Colaborador</option></select
+        ><button
+          type="button"
+          class="ghost small"
+          (click)="form.contributions.splice(i,1)"
+        >
+          Quitar
+        </button>
+      </div>
+      }
+    </div>
+    <div>
+      <h3>Materias</h3>
+      <bf-lookup
+        path="/catalog/authorities"
+        label="Añadir tema, persona u organización"
+        (picked)="subject($event)"
+      />
+      <div class="chips">
+        @for(s of form.subjects;track s.id;let i=$index){<span class="chip"
+          >{{s.label}}<button
+            type="button"
+            (click)="form.subjects.splice(i,1)"
+            aria-label="Quitar materia"
+          >
+            ×
+          </button></span
+        >}
+      </div>
+    </div>
+  </div>
+  <div class="actions">
+    <button [disabled]="busy">Guardar obra</button>
+    @if(selected){<button type="button" class="ghost" [disabled]="busy || workForm.dirty || editionEditing" (click)="editing=false; marcWork=selected">Abrir editor MARC</button>}
+    <span class="subtle"
+      >Los borradores no aparecen en el catálogo público.</span
+    >
+  </div>
+</form>
+@if(selected){
+<div class="card">
+  <div class="toolbar">
+    <h2>Instancias de la obra</h2>
+    <button class="ghost" (click)="newEdition()">+ Nueva edición</button>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Edición / ISBN</th>
+          <th>Editorial</th>
+          <th>Año</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for(e of selected.instances;track e.id){
+        <tr>
+          <td>
+            <strong>{{e.edition || e.title}}</strong
+            ><small>{{e.isbn || 'Sin ISBN'}}</small>
+          </td>
+          <td>{{e.publisher}}</td>
+          <td>{{e.publicationYear}}</td>
+          <td>
+            <button class="ghost small" (click)="editEdition(e)">Editar</button>
+            <button class="ghost small" (click)="exportEdition(e.id)">Exportar edición MARCXML</button>
+          </td>
+        </tr>
+        }@empty{
+        <tr>
+          <td colspan="4" class="empty">
+            Agregue una edición antes de registrar ejemplares.
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+@if(editionEditing){
+<form class="card" (ngSubmit)="saveEdition()">
+  <h2>{{edition.id?'Editar edición':'Nueva edición'}} · Instance</h2>
+  <div class="form-grid">
+    <label class="wide"
+      >Título de la edición<input
+        name="et"
+        [(ngModel)]="edition.title"
+        required /></label
+    ><label
+      >ISBN<input
+        name="isbn"
+        [(ngModel)]="edition.isbn"
+        maxlength="30" /></label
+    ><label
+      >Mención de edición<input
+        name="ed"
+        [(ngModel)]="edition.edition"
+        placeholder="2ª edición" /></label
+    ><label
+      >Editorial<input
+        name="publisher"
+        [(ngModel)]="edition.publisher" /></label
+    ><label
+      >Lugar de publicación<input
+        name="place"
+        [(ngModel)]="edition.publicationPlace" /></label
+    ><label
+      >Año de publicación<input
+        name="year"
+        type="number"
+        [(ngModel)]="edition.publicationYear"
+        min="1"
+        max="9999" /></label
+    ><label
+      >Extensión<input
+        name="extent"
+        [(ngModel)]="edition.extent"
+        placeholder="320 páginas" /></label
+    ><label class="wide">Mención de responsabilidad<input name="responsibility" [(ngModel)]="edition.responsibilityStatement" maxlength="4000" /></label><label
+      >Soporte<select name="carrier" [(ngModel)]="edition.carrier">
+        <option value="volume">Volumen impreso</option>
+        <option value="online">Recurso en línea</option>
+        <option value="audio">Audio</option>
+        <option value="video">Video</option>
+      </select></label
+    >
+  </div>
+  <div class="actions">
+    <button [disabled]="busy">Guardar edición</button
+    ><button type="button" class="ghost" (click)="editionEditing=false">
+      Cancelar
+    </button>
+  </div>
+</form>
+}
+<div class="card">
+  <h2>Grafo BIBFRAME de la obra</h2>
+  <p class="section-note">
+    Exporte el grafo de esta obra con sus ediciones, ejemplares y autoridades.
+    La validación utiliza el perfil básico SHACL del proyecto.
+  </p>
+  <div class="actions">
+    <select style="max-width: 180px" [(ngModel)]="rdfFormat" (ngModelChange)="graph=''">
+      <option value="turtle">Turtle (.ttl)</option>
+      <option value="rdfxml">RDF/XML (.rdf)</option>
+      <option value="jsonld">JSON-LD</option></select
+    ><button class="ghost" (click)="showGraph()" [disabled]="busy">Ver RDF</button><button class="ghost" (click)="export()" [disabled]="busy">
+      Descargar RDF</button
+    ><button class="ghost" (click)="validate()" [disabled]="busy">
+      Validar BIBFRAME
+    </button>
+  </div>
+  @if(graph){<pre class="code" aria-label="Grafo RDF">{{graph}}</pre>}
+  @if(validation){
+  <pre class="code">{{validation}}</pre>
+  }
+</div>
+} }} @if(tab==='authorities'){
+<div class="split">
+  <div>
+    <div class="toolbar">
+      <div class="inline">
+        <input
+          [(ngModel)]="authorityQ"
+          placeholder="Buscar autoridad"
+          aria-label="Buscar autoridad"
+          (keyup.enter)="listAuthorities()"
+        /><button class="ghost" (click)="listAuthorities()">Buscar</button>
+      </div>
+    </div>
+    <div class="card flush">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Forma autorizada</th>
+              <th>Tipo</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for(a of authorities.items;track a.id){
+            <tr>
+              <td><strong>{{a.label}}</strong></td>
+              <td>
+                {{a.kind==='PERSON'?'Persona':a.kind==='TOPIC'?'Tema':'Organización'}}
+              </td>
+              <td>
+                <button class="ghost small" (click)="setAuthority(a)">
+                  Editar
+                </button>
+              </td>
+            </tr>
+            }@empty{
+            <tr>
+              <td colspan="3" class="empty">Sin autoridades registradas.</td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <bf-pagebar
+        [data]="authorities"
+        [busy]="busy"
+        (change)="listAuthorities($event)"
+      />
+    </div>
+  </div>
+  <form class="card" (ngSubmit)="saveAuthority()">
+    <h2>{{authority.id?'Editar autoridad':'Nueva autoridad'}}</h2>
+    <label
+      >Forma autorizada<input
+        name="label"
+        [(ngModel)]="authority.label"
+        required
+        maxlength="500" /></label
+    ><label
+      >Tipo<select
+        name="kind"
+        [(ngModel)]="authority.kind"
+        [disabled]="!!authority.id"
+      >
+        <option value="PERSON">Persona</option>
+        <option value="ORGANIZATION">Organización</option>
+        <option value="TOPIC">Tema</option>
+      </select></label
+    ><label
+      >URI externa (opcional)<input
+        name="uri"
+        [(ngModel)]="authority.externalUri"
+        type="url"
+        placeholder="https://id.loc.gov/authorities/..."
+    /></label>
+    <div class="actions">
+      <button [disabled]="busy">Guardar autoridad</button
+      ><button type="button" class="ghost" (click)="authority=blankAuthority()">
+        Nueva
+      </button>
+    </div>
+  </form>
+</div>
+}
+
+<bf-operations module="analisis" />
+
+<bf-reports />
+
+@if(marcWork; as w){<bf-marc-editor [workId]="w.id" [title]="w.title" (closed)="finishMarc($event)" />}
