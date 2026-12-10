@@ -1,7 +1,10 @@
+# syntax=docker/dockerfile:1
 FROM maven:3.9.11-eclipse-temurin-21 AS build
 WORKDIR /source
 COPY . .
-RUN mvn -B -ntp package -DskipTests
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn -B -ntp package -DskipTests \
+    && cp server/target/server-*.jar /tmp/server.jar
 FROM eclipse-temurin:21-jre-jammy AS jre
 FROM postgres:17.11-bookworm
 COPY --from=jre /opt/java/openjdk /opt/java/openjdk
@@ -10,7 +13,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf 
     && groupadd --gid 10001 biblio && useradd --uid 10001 --gid biblio --no-create-home biblio \
     && mkdir -p /data/rdf /data/repository /data/backups && chown -R biblio:biblio /data
 WORKDIR /app
-COPY --from=build /source/server/target/server-2.1.0.jar /app/server.jar
+COPY --from=build /tmp/server.jar /app/server.jar
 USER 10001:10001
 ENV RDF_DIRECTORY=/data/rdf REPOSITORY_DIRECTORY=/data/repository BACKUP_DIRECTORY=/data/backups TZ=UTC
 EXPOSE 8080

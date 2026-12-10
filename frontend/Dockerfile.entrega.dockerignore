@@ -1,4 +1,7 @@
-**
-!nginx.conf
-!dist/
-!dist/**
+node_modules
+dist
+.angular
+out-tsc
+.git
+.env
+.env.*

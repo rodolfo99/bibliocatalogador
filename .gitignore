@@ -1,6 +1,7 @@
 .env
 backups/
 **/target/
+releases/*.jar
 **/node_modules/
 **/dist/
 **/.angular/

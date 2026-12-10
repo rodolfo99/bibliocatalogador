@@ -1,10 +1,10 @@
 # BiblioFrame 2.1.0
 
-Catálogo bibliotecario centrado en BIBFRAME 2.0. Análisis mantiene obras, instancias, ejemplares y autoridades con identificadores propios. El editor MARC 21 permite intercambiar fichas con otros catálogos. La distribución incluye el servidor Spring Boot, los nueve clientes Angular compilados y su código fuente.
+Catálogo bibliotecario centrado en BIBFRAME 2.0. Análisis mantiene obras, instancias, ejemplares y autoridades con identificadores propios. El editor MARC 21 permite intercambiar fichas con otros catálogos. El repositorio contiene las fuentes del servidor Spring Boot y de los nueve clientes Angular, scripts de compilación para Linux y Windows e imágenes Docker que compilan sus propias fuentes.
 
 ## Iniciar con Docker Compose
 
-Descomprima el paquete. Abra una terminal en la carpeta que contiene `compose.yaml`. En Linux use Docker Engine con el complemento Compose v2. En Windows use Docker Desktop en modo de contenedores Linux. Los lanzadores utilizan la opción `docker compose up --wait`.
+Clone el repositorio o descomprima el paquete actualizado. Abra una terminal en la carpeta que contiene `compose.yaml`. En Linux use Docker Engine con el complemento Compose v2. En Windows use Docker Desktop en modo de contenedores Linux. Los lanzadores utilizan `docker compose up --build --wait`: construyen las imágenes desde las fuentes y después esperan a que los servicios estén sanos. Esta ruta solo necesita Docker; Java, Maven, Node y npm se ejecutan dentro de las etapas de compilación.
 
 | Inicio | Linux o WSL | Windows (PowerShell) |
 |---|---|---|
@@ -14,7 +14,7 @@ Descomprima el paquete. Abra una terminal en la carpeta que contiene `compose.ya
 
 Cada módulo tiene también sus archivos `iniciar-NOMBRE.sh` e `iniciar-NOMBRE.bat`. Al arrancar un módulo, Compose comprueba PostgreSQL con `pg_isready` y Spring con `/actuator/health`. Arranca las dependencias que falten y espera a que estén sanas antes de abrir el servicio solicitado. Un segundo módulo comparte la misma base y el mismo servidor. Un cambio de imagen o configuración puede requerir que Compose recree un contenedor.
 
-El primer inicio crea `.env`. El usuario inicial es `admin` y la contraseña corresponde al valor de `ADMIN_PASSWORD` en ese archivo. Los siguientes arranques conservan la configuración. Las imágenes de entrega usan los archivos compilados del ZIP. La primera construcción necesita conexión para las imágenes base y los paquetes de sistema.
+El primer inicio crea `.env`. El usuario inicial es `admin` y la contraseña corresponde al valor de `ADMIN_PASSWORD` en ese archivo. Los siguientes arranques conservan la configuración. Docker compila el servidor con Maven y cada cliente solicitado con Angular; puede partir de un clon sin JAR ni `frontend/dist`. La primera construcción necesita conexión para las imágenes base, las dependencias Maven/npm y los paquetes de sistema. Las siguientes construcciones aprovechan la caché; si cambian las fuentes, se vuelve a compilar la etapa correspondiente.
 
 **Actualización desde 2.0.** Copie el `.env` de su instalación a la carpeta nueva **antes de iniciar**. Use el mismo proyecto Compose y sus volúmenes. Conserve un respaldo de PostgreSQL y de los archivos del repositorio. Flyway aplica V3 al arrancar Spring. El instalador original usa el nombre de proyecto `biblioframe`.
 
@@ -67,13 +67,13 @@ Cada cliente conserva sus operaciones principales y agrega **Procesos y herramie
 
 ## Ejecutar sin Docker
 
-Requiere PostgreSQL 17, Java 21 y una configuración `.env`. Cree una base vacía y su usuario. Copie `.env.example` a `.env`, configure las credenciales y ejecute:
+Requiere PostgreSQL 17, Java 21 y una configuración `.env`. Si parte del código fuente, genere primero el servidor con `bash compilar.sh servidor` o `.\compilar.bat servidor`. Cree una base vacía y su usuario. Copie `.env.example` a `.env`, configure las credenciales y ejecute:
 
 ```bash
 bash scripts/run-server.sh
 ```
 
-Utiliza el JAR incluido en `releases/` si no hay un JAR en `backend/server/target/`. Flyway aplica las migraciones pendientes automáticamente. El servidor necesita permiso de escritura en sus directorios de datos. Para los respaldos administrados necesita también `pg_dump` 17 en PATH.
+Utiliza el JAR generado en `backend/server/target/`, con la copia de `releases/` como alternativa. Flyway aplica las migraciones pendientes automáticamente. El servidor necesita permiso de escritura en sus directorios de datos. Para los respaldos administrados necesita también `pg_dump` 17 en PATH.
 
 Para los clientes en desarrollo, instale Node 24 o una versión compatible con Angular 21:
 
@@ -89,19 +89,29 @@ El proxy Angular comunica `/api` con `localhost:8080`. Los directorios `frontend
 
 ## Compilar
 
-```bash
-mvn -B -ntp -f backend/pom.xml package -DskipTests
-npm ci --prefix frontend
-npm run build --prefix frontend
-# Un solo cliente:
-cd frontend
-npx ng build repositorio
-```
+Para compilar directamente en su equipo, instale JDK 21 y Maven 3.9 para el servidor, y Node 24 con npm para los clientes. Las herramientas deben estar en `PATH`. Cada destino comprueba únicamente las herramientas que necesita.
+
+| Qué compilar | Linux o WSL | Windows (PowerShell) |
+|---|---|---|
+| Servidor y nueve clientes | `bash compilar.sh` | `.\compilar.bat` |
+| Solo el servidor | `bash compilar-servidor.sh` | `.\compilar-servidor.bat` |
+| Todos los clientes | `bash compilar-clientes.sh` | `.\compilar-clientes.bat` |
+| Un cliente, por ejemplo Análisis | `bash compilar-analisis.sh` | `.\compilar-analisis.bat` |
+| Ayuda | `bash compilar.sh ayuda` | `.\compilar.bat ayuda` |
+
+Cada uno de los nueve módulos tiene su par `compilar-NOMBRE.sh` y `compilar-NOMBRE.bat`. Los nombres son los mismos de los iniciadores. También se admiten los argumentos `servidor`, `clientes` o el nombre de un módulo en el compilador general; por ejemplo, `bash compilar.sh prestamos` o `.\compilar.bat prestamos`.
+
+El servidor queda en `backend/server/target/server-2.1.0.jar` y se copia a `releases/biblioframe-server-2.1.0.jar`. Los clientes quedan en `frontend/dist/<módulo>/browser/`. La compilación local omite las pruebas de integración del servidor; GitHub Actions las ejecuta con PostgreSQL.
+
+Los scripts `compilar` generan archivos sin arrancar servicios. Los scripts `iniciar` construyen las imágenes Docker y arrancan los servicios. No hace falta ejecutar `compilar` antes de `iniciar`.
+
+Consulte [Compilación en Linux, Windows y Docker](docs/COMPILACION.md) para los nueve módulos, los requisitos, las salidas y la construcción de imágenes sin arrancarlas.
 
 Los módulos Java son independientes en código y dependencias; se ensamblan en un solo proceso Spring. No son microservicios con despliegue separado. Las aplicaciones Angular sí tienen compilación y despliegue independientes.
 
 ## Documentación
 
+- [Compilación en Linux, Windows y Docker](docs/COMPILACION.md)
 - [Cobertura de los módulos frente a SIABUC 9](docs/COBERTURA-SIABUC9.md)
 - [Perfil BIBFRAME y correspondencias MARC](docs/INTERCAMBIO-2.1.md)
 - [Operación y respaldos](docs/OPERACION-V2.md)
