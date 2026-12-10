@@ -1,8 +1,11 @@
 name: Verify
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:17.11-alpine
@@ -22,7 +25,10 @@ jobs:
           java-version: '21'
           cache: maven
           cache-dependency-path: backend/pom.xml
-      - run: mvn -B -ntp -f backend/pom.xml verify
+      - name: Compilar el servidor con el lanzador Linux
+        run: bash compilar-servidor.sh
+      - name: Ejecutar las pruebas de integración
+        run: mvn -B -ntp -f backend/pom.xml verify
         env:
           BF_TEST_DB_URL: jdbc:postgresql://localhost:5432/biblioframe
           BF_TEST_DB_USER: biblioframe
@@ -30,6 +36,7 @@ jobs:
           TZ: UTC
   clients:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -37,5 +44,83 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - run: npm ci --prefix frontend
-      - run: npm run build --prefix frontend
+      - name: Compilar los nueve clientes con el lanzador Linux
+        run: |
+          rm -rf frontend/dist
+          bash compilar-clientes.sh
+
+  windows-build:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: source with spaces
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: source with spaces/backend/pom.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: source with spaces/frontend/package-lock.json
+      - name: Compilar el servidor mediante BAT desde otra carpeta
+        shell: cmd
+        run: call "source with spaces\compilar-servidor.bat"
+      - name: Compilar un cliente individual mediante BAT
+        shell: cmd
+        run: call "source with spaces\compilar-analisis.bat"
+
+  docker-compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE_PROJECT_NAME: biblioframe-ci-${{ github.run_id }}-${{ github.run_attempt }}
+      COMPOSE_PARALLEL_LIMIT: '2'
+      BUILDKIT_PROGRESS: plain
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar una instalación sin artefactos precompilados
+        run: |
+          rm -rf frontend/dist releases/*.jar backend/*/target
+          docker compose version
+          bash scripts/init-env.sh
+          docker compose config --quiet
+      - name: Compilar imágenes y arrancar Análisis
+        run: |
+          bash iniciar-analisis.sh
+          docker compose ps -q postgres server > "$RUNNER_TEMP/biblioframe-containers-before"
+          test "$(wc -l < "$RUNNER_TEMP/biblioframe-containers-before")" -eq 2
+          diff -u <(printf '%s\n' analisis postgres server) <(docker compose ps --status running --services | sort)
+          curl --fail --silent --show-error http://127.0.0.1:8080/actuator/health |
+            python3 -c 'import json, sys; assert json.load(sys.stdin)["status"] == "UP"'
+          curl --fail --silent --show-error --retry 5 --retry-connrefused http://127.0.0.1:4201/ |
+            python3 -c 'import sys; assert "<bf-root>" in sys.stdin.read()'
+          curl --fail --silent --show-error http://127.0.0.1:4201/api/public/catalog |
+            python3 -c 'import json, sys; assert isinstance(json.load(sys.stdin)["items"], list)'
+      - name: Arrancar Préstamos y comprobar que comparte PostgreSQL y Spring
+        run: |
+          bash iniciar-prestamos.sh
+          docker compose ps -q postgres server > "$RUNNER_TEMP/biblioframe-containers-after"
+          diff -u "$RUNNER_TEMP/biblioframe-containers-before" "$RUNNER_TEMP/biblioframe-containers-after"
+          diff -u <(printf '%s\n' analisis postgres prestamos server) <(docker compose ps --status running --services | sort)
+          curl --fail --silent --show-error --retry 5 --retry-connrefused http://127.0.0.1:4203/ |
+            python3 -c 'import sys; assert "<bf-root>" in sys.stdin.read()'
+          curl --fail --silent --show-error http://127.0.0.1:4203/api/public/catalog |
+            python3 -c 'import json, sys; assert isinstance(json.load(sys.stdin)["items"], list)'
+      - name: Mostrar diagnóstico si falla la instalación
+        if: failure()
+        run: |
+          if [ -f .env ]; then
+            docker compose ps -a
+            docker compose logs --no-color --tail 100 postgres server analisis prestamos
+          fi
+      - name: Retirar los contenedores y volúmenes de esta prueba
+        if: always()
+        run: |
+          if [ -f .env ]; then
+            docker compose down --volumes --remove-orphans
+          fi

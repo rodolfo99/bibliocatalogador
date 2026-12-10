@@ -19,8 +19,8 @@ services:
       retries: 20
   server:
     build:
-      context: .
-      dockerfile: docker/servidor.Dockerfile
+      context: ./backend
+      dockerfile: Dockerfile
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/actuator/health"]
       interval: 10s
@@ -59,7 +59,7 @@ services:
   analisis:
     build:
       context: ./frontend
-      dockerfile: Dockerfile.entrega
+      dockerfile: Dockerfile
       args:
         MODULE: analisis
     restart: unless-stopped
@@ -71,7 +71,7 @@ services:
   inventario:
     build:
       context: ./frontend
-      dockerfile: Dockerfile.entrega
+      dockerfile: Dockerfile
       args:
         MODULE: inventario
     restart: unless-stopped
@@ -83,7 +83,7 @@ services:
   prestamos:
     build:
       context: ./frontend
-      dockerfile: Dockerfile.entrega
+      dockerfile: Dockerfile
       args:
         MODULE: prestamos
     restart: unless-stopped
@@ -95,7 +95,7 @@ services:
   consultas:
     build:
       context: ./frontend
-      dockerfile: Dockerfile.entrega
+      dockerfile: Dockerfile
       args:
         MODULE: consultas
     restart: unless-stopped
@@ -107,7 +107,7 @@ services:
   administracion:
     build:
       context: ./frontend
-      dockerfile: Dockerfile.entrega
+      dockerfile: Dockerfile
       args:
         MODULE: administracion
     restart: unless-stopped
@@ -119,7 +119,7 @@ services:
   adquisiciones:
     build:
       context: ./frontend
-      dockerfile: Dockerfile.entrega
+      dockerfile: Dockerfile
       args:
         MODULE: adquisiciones
     restart: unless-stopped
@@ -131,7 +131,7 @@ services:
   servicios:
     build:
       context: ./frontend
-      dockerfile: Dockerfile.entrega
+      dockerfile: Dockerfile
       args:
         MODULE: servicios
     restart: unless-stopped
@@ -143,7 +143,7 @@ services:
   repositorio:
     build:
       context: ./frontend
-      dockerfile: Dockerfile.entrega
+      dockerfile: Dockerfile
       args:
         MODULE: repositorio
     restart: unless-stopped
@@ -155,7 +155,7 @@ services:
   opac:
     build:
       context: ./frontend
-      dockerfile: Dockerfile.entrega
+      dockerfile: Dockerfile
       args:
         MODULE: opac
     restart: unless-stopped

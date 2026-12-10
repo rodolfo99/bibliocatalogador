@@ -1,3 +1,8 @@
 **
-!releases/
-!releases/biblioframe-server-2.1.0.jar
+!backend/
+!backend/**
+backend/**/target
+backend/**/.idea
+backend/**/*.iml
+backend/.env
+backend/.env.*
