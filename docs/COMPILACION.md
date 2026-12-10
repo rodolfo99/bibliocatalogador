@@ -72,6 +72,22 @@ docker compose build server analisis
 docker compose build --no-cache server analisis
 ```
 
+Los iniciadores establecen `BUILDX_NO_DEFAULT_ATTESTATIONS=1` por defecto para las imágenes locales. Así una reconstrucción con caché conserva la identidad de la imagen cuando no cambió el código y Compose puede reutilizar el servidor existente. Los cambios reales en las fuentes o la configuración siguen aplicándose. Puede definir la variable como `0` antes de iniciar si necesita las attestations de procedencia, teniendo en cuenta que pueden provocar una recreación del contenedor.
+
+Si construye imágenes mediante comandos Docker directos y quiere el mismo comportamiento, defina la variable en esa terminal antes de `docker compose build` o `docker compose up --build`:
+
+```bash
+# Bash (Linux o WSL)
+export BUILDX_NO_DEFAULT_ATTESTATIONS=1
+```
+
+```powershell
+# PowerShell (Windows)
+$env:BUILDX_NO_DEFAULT_ATTESTATIONS = '1'
+```
+
+La variable está documentada en [Docker Build](https://docs.docker.com/build/building/variables/#buildx_no_default_attestations). Se utiliza en los iniciadores para cubrir también versiones de Compose que no aplican correctamente `build.provenance: false` al construir con Bake; véase [docker/compose #14111](https://github.com/docker/compose/issues/14111).
+
 PostgreSQL usa una imagen oficial y no tiene código propio que compilar. Las imágenes finales del servidor y los clientes reciben los artefactos generados en las etapas Maven/Angular. El JDK, Maven, Node y los archivos de desarrollo quedan fuera de esas imágenes finales.
 
 La primera construcción descarga imágenes y dependencias. Las posteriores aprovechan la caché; al modificar las fuentes o los archivos de dependencias se recompilan las etapas afectadas. Los iniciadores usan `--build` también en los siguientes arranques.

@@ -25,6 +25,9 @@ if (-not (Test-Path -LiteralPath .env)) {
     } finally { $rng.Dispose(); if ([IO.File]::Exists($temporal)) { [IO.File]::Delete($temporal) } }
 }
 if (-not $env:COMPOSE_PARALLEL_LIMIT) { $env:COMPOSE_PARALLEL_LIMIT = '2' }
+# Conservar la identidad de imagen en cache cuando solo cambian fechas de attestations.
+# --build sigue aplicando los cambios reales de fuentes.
+if (-not $env:BUILDX_NO_DEFAULT_ATTESTATIONS) { $env:BUILDX_NO_DEFAULT_ATTESTATIONS = '1' }
 $servicios = @()
 if ($Modulo -ne 'todo') { $servicios = @($Modulo.ToLowerInvariant()) }
 Write-Host 'Comprobando PostgreSQL y Spring. Compose espera sus controles de salud.'
